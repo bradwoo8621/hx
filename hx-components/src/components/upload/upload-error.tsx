@@ -49,6 +49,7 @@ export const UploadError = <T extends object>(props: UploadErrorProps<T>) => {
 	return <>
 		{errorRef.current != null
 			? <HxLabel text={errorRef.current}
+			           data-hx-checked="error"
 			           data-hx-upload-error-msg="" data-hx-label-check-msg=""/>
 			: (void 0)}
 		{$withCheck

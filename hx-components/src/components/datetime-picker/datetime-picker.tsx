@@ -1,8 +1,8 @@
 // @ts-expect-error import React
 import React, {type ForwardedRef, forwardRef, type ReactElement, type RefAttributes} from 'react';
+import {HxRootDefaults} from '../../contexts/defaults';
 import {useDataMonitor} from '../../hooks';
 import {DateParseUtils} from '../../utils';
-import {HxCommonDefaults} from '../common/defaults';
 import {HxFormatInput, type HxFormatInputDateTimeOptions} from '../format-input';
 import {HxPopupProvider, type HxPopupProviderProps} from '../popup';
 import {HxWithCheck, type HxWithCheckProps, HxWithCheckWithSingleFieldOptions} from '../with-check';
@@ -42,7 +42,7 @@ export const HxDateTimePicker =
 		const providerProps: Omit<HxPopupProviderProps, 'trigger' | 'steady' | 'children'> = {
 			zIndex, gapToEdge, sameWidthAtMinimum: false
 		};
-		const [displayFormatFunc, parts] = displayFormatToFunc(displayFormat, availableParts, HxDateTimePickerDefaults.valueFormat || HxCommonDefaults.datetimeValueFormat);
+		const [displayFormatFunc, parts] = displayFormatToFunc(displayFormat, availableParts, HxDateTimePickerDefaults.valueFormat || HxRootDefaults.datetimeValueFormat);
 		if (!(parts.hasYear && parts.hasMonth && parts.hasDay)
 			|| (parts.hasSecond && !parts.hasMinute && !parts.hasHour)
 			|| (parts.hasMinute && !parts.hasHour)) {
@@ -51,7 +51,7 @@ export const HxDateTimePicker =
 			// - second with minute and hour
 			// - minute with hour
 			// without one the picker degrades to a plain format-input.
-			const pattern = fallbackPattern(displayFormat, parts, availableParts, HxDateTimePickerDefaults.valueFormat || HxCommonDefaults.datetimeValueFormat);
+			const pattern = fallbackPattern(displayFormat, parts, availableParts, HxDateTimePickerDefaults.valueFormat || HxRootDefaults.datetimeValueFormat);
 			const options: HxFormatInputDateTimeOptions = {};
 			if (defaultValue != null) {
 				options.defaultValue = defaultValue;
@@ -64,7 +64,7 @@ export const HxDateTimePicker =
 			                      options={Object.keys(options).length > 0 ? options : undefined}
 			/>;
 		}
-		const parsedValueFormat = DateParseUtils.parseFormat(valueFormat || HxDateTimePickerDefaults.valueFormat || HxCommonDefaults.datetimeValueFormat);
+		const parsedValueFormat = DateParseUtils.parseFormat(valueFormat || HxDateTimePickerDefaults.valueFormat || HxRootDefaults.datetimeValueFormat);
 		const parsedDefaultValue = DateParseUtils.parseDefaultValue(defaultValue, true);
 		const inputProps: HxDateTimePickerInputProps<T> = {
 			$model, $field,

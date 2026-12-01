@@ -2,7 +2,7 @@ import type {RefObject} from 'react';
 import type {
 	ChangeProps,
 	CheckProps,
-	CheckResultWithLevel,
+	HxCheckResultWithLevel,
 	DisabledProps,
 	HxComponentDataProps,
 	HxDataPath,
@@ -41,9 +41,9 @@ export type UseCheckMonitorOptions<T extends object> =
 };
 
 export interface UseCheckMonitorResult {
-	error?: CheckResultWithLevel;
+	error?: HxCheckResultWithLevel;
 }
 
 export interface DataCheckState {
-	error?: CheckResultWithLevel;
+	error?: HxCheckResultWithLevel;
 }

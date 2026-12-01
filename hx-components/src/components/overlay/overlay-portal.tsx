@@ -1,7 +1,7 @@
 // @ts-expect-error import React
 import React from 'react';
 import {createPortal} from 'react-dom';
-import {HxOverlayInstanceProvider} from './overlay-instance';
+import {HxOverlayInstanceProvider, HxWithCheckProvider} from '../../contexts';
 import {HxOverlayInternalContextProvider} from './overlay-internal-context';
 import {HxOverlayPortalRoot} from './overlay-portal-root';
 import type {HxOverlayPortalProps} from './types';
@@ -18,8 +18,10 @@ export const HxOverlayPortal = <T extends object>(props: HxOverlayPortalProps<T>
 	const {$overlayHandle, onShow, ...rest} = props;
 
 	return <HxOverlayInstanceProvider $overlayHandle={$overlayHandle} onShow={onShow}>
-		{createPortal(<HxOverlayInternalContextProvider>
-			<HxOverlayPortalRoot {...rest}/>
-		</HxOverlayInternalContextProvider>, document.body)}
+		<HxWithCheckProvider>
+			{createPortal(<HxOverlayInternalContextProvider>
+				<HxOverlayPortalRoot {...rest} $overlayHandle={$overlayHandle}/>
+			</HxOverlayInternalContextProvider>, document.body)}
+		</HxWithCheckProvider>
 	</HxOverlayInstanceProvider>;
 };

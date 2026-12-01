@@ -1,4 +1,4 @@
-import {HxContextDefaults} from '../defaults';
+import {HxRootDefaults} from '../defaults';
 import type {HxLanguageCode} from '../types';
 
 /**
@@ -17,13 +17,13 @@ export const fallbackLanguage = (code: HxLanguageCode): HxLanguageCode | undefin
 		lastPartIndex = code.lastIndexOf('.');
 	}
 	if (lastPartIndex === -1) {
-		if (code === HxContextDefaults.languageCode
-			|| HxContextDefaults.languageCode.startsWith(code + '-')
-			|| HxContextDefaults.languageCode.startsWith(code + '_')
-			|| HxContextDefaults.languageCode.startsWith(code + '.')) {
+		if (code === HxRootDefaults.languageCode
+			|| HxRootDefaults.languageCode.startsWith(code + '-')
+			|| HxRootDefaults.languageCode.startsWith(code + '_')
+			|| HxRootDefaults.languageCode.startsWith(code + '.')) {
 			return (void 0);
 		} else {
-			return HxContextDefaults.languageCode;
+			return HxRootDefaults.languageCode;
 		}
 	} else {
 		return code.substring(0, lastPartIndex);

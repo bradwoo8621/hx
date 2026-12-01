@@ -3,7 +3,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite';
 // @ts-expect-error import React
 import React, {useEffect, useState} from 'react';
 import {
-	type CheckResult,
+	type HxCheckResult,
 	HxConsole,
 	type HxContext,
 	HxInput,
@@ -128,7 +128,7 @@ export const WithValueAndCheck: Story = {
 		// @ts-expect-error ignore the type check
 		$check: {
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars,@typescript-eslint/no-explicit-any
-			handle: (event: ValueChangedEvent, _model: HxObject<any>, _context: HxContext): CheckResult => {
+			handle: (event: ValueChangedEvent, _model: HxObject<any>, _context: HxContext): HxCheckResult => {
 				const {newValue} = event;
 				if (newValue == null || newValue.trim().length < 5) {
 					return 'Value must be at least 5 characters';

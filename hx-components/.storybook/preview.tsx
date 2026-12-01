@@ -2,7 +2,7 @@ import type {Preview} from '@storybook/react-vite';
 import '../src/styles/index.css';
 // @ts-expect-error import react
 import React, {useEffect} from 'react';
-import {HxConsole, HxContextProvider, HxI18NDefaults, StdHxLanguages} from '../src';
+import {HxConsole, HxRoot, HxI18NDefaults, StdHxLanguages} from '../src';
 
 StdHxLanguages.install('en', HxI18NDefaults);
 
@@ -46,9 +46,9 @@ const preview: Preview = {
 
 			HxConsole.debugEnabled = true;
 			HxConsole.logEnabled = true;
-			return <HxContextProvider>
+			return <HxRoot>
 				<Story/>
-			</HxContextProvider>;
+			</HxRoot>;
 		}
 	]
 };

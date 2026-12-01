@@ -70,7 +70,8 @@ export type HxWithCheckTextareaType = <T extends object>(
 export const HxWithCheckTextarea = forwardRef(<T extends object>(props: HxWithCheckTextareaProps<T>, ref: ForwardedRef<HTMLTextAreaElement>) => {
 	// @ts-expect-error ignore the $supplyOn type check
 	return <HxTextareaInner {...props}
-	                        $supplyOn={HxWithCheckWithSingleFieldOptions.$supplyOn} $withCheck={true}
+	                        $withCheck={props.$check?.handle != null}
+	                        $supplyOn={HxWithCheckWithSingleFieldOptions.$supplyOn}
 	                        ref={ref}/>;
 }) as unknown as HxWithCheckTextareaType;
 // @ts-expect-error assign component name

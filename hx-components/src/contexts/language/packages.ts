@@ -1,5 +1,5 @@
 import {isValidElement} from 'react';
-import {HxContextDefaults} from '../defaults';
+import {HxRootDefaults} from '../defaults';
 import type {HxLanguageCode} from '../types';
 import type {HxLanguagePackage, HxLanguages, HxLanguageSubset} from './types';
 import {fallbackLanguage} from './utils';
@@ -99,8 +99,8 @@ export class StdHxLanguages {
 	 * @returns Language package object, returns undefined if not found
 	 */
 	static get(code?: HxLanguageCode): HxLanguagePackage | undefined {
-		if (code == null || code.trim().length === 0 || code === HxContextDefaults.languageCode) {
-			return StdHxLanguages.Languages.get(HxContextDefaults.languageCode);
+		if (code == null || code.trim().length === 0 || code === HxRootDefaults.languageCode) {
+			return StdHxLanguages.Languages.get(HxRootDefaults.languageCode);
 		}
 
 		const pack = StdHxLanguages.Languages.get(code);

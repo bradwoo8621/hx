@@ -1,6 +1,6 @@
 import {render, type RenderOptions, type RenderResult} from '@testing-library/react';
 import type {ReactElement} from 'react';
-import {HxContextProvider} from '../src';
+import {HxRoot} from '../src';
 
 /**
  * Render a component inside the hx context provider, which every hx component
@@ -10,7 +10,7 @@ export const renderWithProvider = (
 	ui: ReactElement,
 	options?: Omit<RenderOptions, 'wrapper'>
 ): RenderResult => {
-	return render(ui, {wrapper: HxContextProvider, ...options});
+	return render(ui, {wrapper: HxRoot, ...options});
 };
 
 /**

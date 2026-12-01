@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import type {HxDataPath, HxRelativeDataPath} from './data';
 import type {MonitorFunc} from './monitor-funcs';
 
-export interface CheckResultWithLevel {
+export interface HxCheckResultWithLevel {
 	level: 'warn' | 'error';
 	message: ReactNode;
 }
@@ -12,19 +12,19 @@ export interface CheckResultWithLevel {
  * - string means error message,
  * - object means message with level (warn or error)
  */
-export type CheckResult = CheckResultWithLevel | string | undefined;
+export type HxCheckResult = HxCheckResultWithLevel | string | undefined;
 
 /**
  * monitor func which will return boolean, to returned value will be handled automatically.
  * refer to `useDataMonitor`.
  */
-export type MonitorCheckFunc<T extends object> = MonitorFunc<T, CheckResult>;
+export type MonitorCheckFunc<T extends object> = MonitorFunc<T, HxCheckResult>;
 
-export type CheckScope = string;
+export type HxCheckScope = string;
 /** this check rule will be invoked on any check scope */
-export const AnyCheckScope: CheckScope = '$$AnyCS';
+export const HxAnyCheckScope: HxCheckScope = '$$AnyCS';
 /** field name of manual check's value changed event, since no value changed there */
-export const ManualCheckField: HxRelativeDataPath = '$$ManualCheckFakeField';
+export const HxManualCheckField: HxRelativeDataPath = '$$ManualCheckFakeField';
 
 export interface DynamicCheck<T extends object> {
 	/**
@@ -35,7 +35,7 @@ export interface DynamicCheck<T extends object> {
 	on?: HxDataPath | Array<HxDataPath>;
 	/**
 	 * note the event accepted from manually check by with check context is not same as value changed,
-	 * it uses {@link ManualCheckField} as field name, and with old/new value as undefined.
+	 * it uses {@link HxManualCheckField} as field name, and with old/new value as undefined.
 	 */
 	handle: MonitorCheckFunc<T>;
 	/**
@@ -43,14 +43,14 @@ export interface DynamicCheck<T extends object> {
 	 * definition; checks caused by value changes ignore this property.
 	 *
 	 * e.g.
-	 * 1. {@link AnyCheckScope} -> same as not defining it: any manual check
+	 * 1. {@link HxAnyCheckScope} -> same as not defining it: any manual check
 	 * dispatch, whether it specifies scopes or not, invokes this rule
 	 * 2. any other string (non-empty) -> a manual check dispatch invokes this
 	 * rule only when it includes the same scope
 	 *
-	 * @see AnyCheckScope
+	 * @see HxAnyCheckScope
 	 */
-	scopes?: CheckScope | Array<CheckScope>;
+	scopes?: HxCheckScope | Array<HxCheckScope>;
 }
 
 export type CheckPropValue<T extends object> = DynamicCheck<T>;

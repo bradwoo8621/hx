@@ -1,10 +1,9 @@
-import {nanoid} from 'nanoid';
 // @ts-expect-error import React
 import React, {useEffect, useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {useDelayedFunc} from '../../hooks';
 import type {HxTooltipInstanceHandle} from '../../types';
-import {UTCDate} from '../../utils';
+import {createIdAZ09} from '../../utils';
 import {useHxContext} from '../context';
 import {type HxTooltipShowOptions, useHxTooltip} from './context';
 import {HxTooltipDefaults} from './defaults';
@@ -23,9 +22,9 @@ export const HxTooltipPortal = () => {
 
 	useEffect(() => {
 		const onShow = <T extends object>(options: HxTooltipShowOptions<T>, callback: (handle: HxTooltipInstanceHandle) => void) => {
-			let handle = nanoid(10) + '@' + UTCDate.now().getTime();
+			let handle = createIdAZ09({prefix: 'tooltip'});
 			while (handle === ref.current.handle) {
-				handle = nanoid(10) + '@' + UTCDate.now().getTime();
+				handle = createIdAZ09({prefix: 'tooltip'});
 			}
 			ref.current = {handle};
 			context.forceUpdate();

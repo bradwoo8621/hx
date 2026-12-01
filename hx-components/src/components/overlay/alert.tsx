@@ -1,6 +1,7 @@
 // @ts-expect-error import React
 import React, {isValidElement, type MouseEvent, type ReactNode} from 'react';
 import type {HxContext} from '../../contexts';
+import {findClosestHxOverlayInstance} from '../../contexts';
 import type {HxColor, HxObject} from '../../types';
 import {AnyUtils} from '../../utils';
 import {HxButton} from '../button';
@@ -8,7 +9,6 @@ import {HxFlex, type HxFlexJustifyContent} from '../flex';
 import {Error as ErrorIcon, Exclamation, Info, Question, Success} from '../icons';
 import {HxLabel} from '../label';
 import {HxOverlay} from './overlay';
-import {findClosestHxOverlayInstance} from './overlay-instance';
 import type {HxOverlayProps} from './types';
 
 /**

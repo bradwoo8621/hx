@@ -3,7 +3,7 @@ import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {StrictMode, useEffect, useLayoutEffect, type ReactNode} from 'react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {
-	HxContextProvider,
+	HxRoot,
 	HxLabel,
 	HxLC,
 	StdHxLanguages,
@@ -249,7 +249,7 @@ describe('HxContextProvider', () => {
 	it('can turn off the global reset attributes', () => {
 		render(<span>child</span>, {
 			wrapper: (props: { children: ReactNode }) =>
-				<HxContextProvider resetHtmlStyles={false} resetBodyStyles={false}>{props.children}</HxContextProvider>
+				<HxRoot resetHtmlStyles={false} resetBodyStyles={false}>{props.children}</HxRoot>
 		});
 		expect(document.documentElement.hasAttribute('data-hx-reset-styles')).toBe(false);
 		expect(document.body.hasAttribute('data-hx-reset-styles')).toBe(false);

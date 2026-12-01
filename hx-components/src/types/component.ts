@@ -188,6 +188,7 @@ export interface HxAbsolutePosition extends HxRect {
 	bottom?: number;
 }
 
+export type HxRootUniqueId = string;
 export type HxOverlayUniqueId = string;
 export type HxOverlayInstanceHandle = string;
 export type HxTooltipInstanceHandle = string;

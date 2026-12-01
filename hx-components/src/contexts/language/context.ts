@@ -1,7 +1,7 @@
 import {ERO} from '@hx/data';
 import {type ReactNode} from 'react';
 import {HxLanguageKey} from '../consts';
-import {HxContextDefaults} from '../defaults';
+import {HxRootDefaults} from '../defaults';
 import type {HxLanguageCode} from '../types';
 import {StdHxLanguages} from './packages';
 import type {HxLanguagePackage, HxLanguages, LanguageChangeListener} from './types';
@@ -79,7 +79,7 @@ export class HxLanguageContext {
 
 	private static switchToDefault(): void {
 		localStorage.removeItem(HxLanguageKey);
-		HxLanguageContext.doSwitch(HxContextDefaults.languageCode, false);
+		HxLanguageContext.doSwitch(HxRootDefaults.languageCode, false);
 	}
 
 	/**
@@ -93,7 +93,7 @@ export class HxLanguageContext {
 	/** Get the currently active language code */
 	static current(): HxLanguageCode {
 		if (HxLanguageContext.CurrentLanguageCode == null) {
-			HxLanguageContext.CurrentLanguageCode = localStorage.getItem(HxLanguageKey)?.trim() || HxContextDefaults.languageCode;
+			HxLanguageContext.CurrentLanguageCode = localStorage.getItem(HxLanguageKey)?.trim() || HxRootDefaults.languageCode;
 		}
 		return HxLanguageContext.CurrentLanguageCode;
 	}

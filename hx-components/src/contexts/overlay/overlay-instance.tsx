@@ -1,14 +1,17 @@
 // @ts-expect-error import React
 import React, {type ReactNode, useContext, useEffect, useState} from 'react';
-import {type HxContext, HxHierarchyProvider} from '../../contexts';
 import type {HxOverlayInstanceHandle} from '../../types';
 import {AbstractHxReactContext, createHxReactContext, type HxReactContext} from '../../utils';
+import type {HxContext} from '../context';
+import {HxHierarchyProvider} from '../hierarchy';
 import {type HxOverlayTemplateContext, useHxOverlayTemplate} from './overlay-template';
 
 /**
  * exposed overlay instance context
  */
 export interface HxOverlayInstanceContext extends HxReactContext {
+	/** get the unique overlay handle */
+	getHandle(): HxOverlayInstanceHandle;
 	/**
 	 * Hide overlay instance
 	 * @param callback - Tell the invoker the hide command is accepted or not
@@ -42,12 +45,16 @@ const Context = createHxReactContext<HxOverlayInstanceInnerContext>('HxOverlayIn
 
 class HxOverlayInstanceInnerContextImpl extends AbstractHxReactContext implements HxOverlayInstanceInnerContext {
 	private readonly templateContext: HxOverlayTemplateContext;
-	private readonly $overlayHandle: string;
+	private readonly $overlayHandle: HxOverlayInstanceHandle;
 
-	constructor(templateContext: HxOverlayTemplateContext, $overlayHandle: string) {
+	constructor(templateContext: HxOverlayTemplateContext, $overlayHandle: HxOverlayInstanceHandle) {
 		super();
 		this.templateContext = templateContext;
 		this.$overlayHandle = $overlayHandle;
+	}
+
+	getHandle(): HxOverlayInstanceHandle {
+		return this.$overlayHandle;
 	}
 
 	hide(callback: (accepted: boolean) => void): void {

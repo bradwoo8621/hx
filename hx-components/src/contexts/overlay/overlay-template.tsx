@@ -1,9 +1,8 @@
-import {nanoid} from 'nanoid';
 // @ts-expect-error import React
 import React, {type MutableRefObject, type ReactNode, useContext, useEffect, useRef, useState} from 'react';
-import {type HxContext, useHxContext} from '../../contexts';
 import type {HxObject, HxOverlayInstanceHandle, HxOverlayUniqueId} from '../../types';
-import {AbstractHxReactContext, createHxReactContext, DOMUtils, type HxReactContext, UTCDate} from '../../utils';
+import {AbstractHxReactContext, createHxReactContext, createIdAZ09, DOMUtils, type HxReactContext} from '../../utils';
+import {type HxContext, useHxContext} from '../context';
 
 export interface HxOverlayInstance {
 	$overlayHandle: HxOverlayInstanceHandle;
@@ -99,7 +98,7 @@ export const HxOverlayTemplateProvider = <T extends object>(props: HxOverlayTemp
 			if (overlayId != id) {
 				return;
 			}
-			const handle = overlayId + '@' + nanoid(10) + '@' + UTCDate.now().getTime();
+			const handle = createIdAZ09({prefix: overlayId});
 			instances.current.push({
 				$overlayHandle: handle,
 				// clone here, save performance

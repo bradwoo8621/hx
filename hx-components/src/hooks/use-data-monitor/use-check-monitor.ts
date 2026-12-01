@@ -1,12 +1,12 @@
 import {ERO, type ValueChangedEvent} from '@hx/data';
 import {useEffect, useRef} from 'react';
-import {type InvokeCheckCallbackFunc, useHxContext} from '../../contexts';
+import {type HxWCCCheckInvokeCallbackFunc, useHxContext} from '../../contexts';
 import {
-	AnyCheckScope,
-	type CheckResultWithLevel,
-	type CheckScope,
+	HxAnyCheckScope,
+	type HxCheckResultWithLevel,
+	type HxCheckScope,
 	type HxDataPath,
-	ManualCheckField
+	HxManualCheckField
 } from '../../types';
 import {HxConsole} from '../../utils';
 import {computeMonitorPaths} from './monitor-compute';
@@ -30,7 +30,7 @@ export const useCheckMonitor =
 				return;
 			}
 
-			const doCheck = (event: ValueChangedEvent): CheckResultWithLevel | undefined => {
+			const doCheck = (event: ValueChangedEvent): HxCheckResultWithLevel | undefined => {
 				const originState = stateRef.current.error == null
 					? {}
 					: {error: {...stateRef.current.error}};
@@ -74,19 +74,21 @@ export const useCheckMonitor =
 			}
 
 			// compute the static handler, for manually check invoke
-			const computeCheckScopes = (scopes?: CheckScope | Array<CheckScope> | null): Array<CheckScope> => {
+			const computeCheckScopes = (scopes?: HxCheckScope | Array<HxCheckScope> | null): Array<HxCheckScope> => {
 				return normalizeToArray(scopes);
 			};
 			const scopes = computeCheckScopes($check.scopes);
-			const manualHandleFunc = (callback: InvokeCheckCallbackFunc) => {
-				const error = doCheck(ERO.changeEventOf($model, ManualCheckField, (void 0), (void 0)));
-				callback(error ?? (void 0), elementRef);
+			const manualHandleFunc = (callback: HxWCCCheckInvokeCallbackFunc) => {
+				const error = doCheck(ERO.changeEventOf($model, HxManualCheckField, (void 0), (void 0)));
+				if (error != null && error.message != null) {
+					callback({error, context, elRef: elementRef});
+				}
 			};
-			let registeredScopes: [CheckScope, ...Array<CheckScope>];
-			if (scopes.length === 0 || scopes.includes(AnyCheckScope)) {
-				registeredScopes = [AnyCheckScope];
+			let registeredScopes: [HxCheckScope, ...Array<HxCheckScope>];
+			if (scopes.length === 0 || scopes.includes(HxAnyCheckScope)) {
+				registeredScopes = [HxAnyCheckScope];
 			} else {
-				registeredScopes = scopes as [CheckScope, ...Array<CheckScope>];
+				registeredScopes = scopes as [HxCheckScope, ...Array<HxCheckScope>];
 			}
 			context.checks?.register(manualHandleFunc, registeredScopes);
 

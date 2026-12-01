@@ -4,7 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite';
 import React, {useState} from 'react';
 import {
 	type CheckPropValue,
-	type CheckResult,
+	type HxCheckResult,
 	type HxContext,
 	HxDateTimePicker,
 	type HxObject,
@@ -40,7 +40,7 @@ export const DefaultWithCheck: Story = {
 		const [$check] = useState<CheckPropValue<typeof model>>(() => {
 			return {
 				// eslint-disable-next-line @typescript-eslint/no-unused-vars
-				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): CheckResult => {
+				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): HxCheckResult => {
 					const {newValue} = event;
 					if (newValue == null) {
 						return 'Date is required';

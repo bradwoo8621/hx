@@ -1,5 +1,4 @@
+export {type HxTooltipSettings, configHxTooltip} from './defaults';
 export * from './context';
-
-export * from './defaults';
 export * from './portal';
 export * from './tooltip';

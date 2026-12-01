@@ -10,4 +10,12 @@ export * from './with-check';
 export * from './hierarchy';
 export * from './context';
 
-export {configHxContext, type HxContextSettings, HxDefaultLanguageCode, HxDefaultThemeCode} from './defaults';
+export {
+	configHxRoot,
+	type HxRootSettings,
+	HxDefaultLanguageCode,
+	HxDefaultThemeCode,
+	HxModelDateFormat,
+	HxModelDateTimeFormat,
+	HxModelTimeFormat
+} from './defaults';

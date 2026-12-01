@@ -4,7 +4,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite';
 import React, {useEffect, useRef, useState} from 'react';
 import {
 	type CheckPropValue,
-	type CheckResult,
+	type HxCheckResult,
 	House,
 	HxConsole,
 	type HxContext,
@@ -209,7 +209,7 @@ export const DefaultWithCheck: Story = {
 		const [$check] = useState<CheckPropValue<typeof model>>(() => {
 			return {
 				// eslint-disable-next-line @typescript-eslint/no-unused-vars
-				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): CheckResult => {
+				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): HxCheckResult => {
 					const {newValue} = event;
 					if (newValue == null || newValue.trim().length < 3) {
 						return 'Value must be at least 3 characters long';
@@ -231,7 +231,7 @@ export const WithCheckLongMessage: Story = {
 		const [$check] = useState<CheckPropValue<typeof model>>(() => {
 			return {
 				// eslint-disable-next-line @typescript-eslint/no-unused-vars
-				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): CheckResult => {
+				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): HxCheckResult => {
 					const {newValue} = event;
 					if (newValue == null || newValue.trim().length === 0) {
 						return 'Value cannot be empty. And very very very very very long message.';
@@ -253,7 +253,7 @@ export const AlwaysKeepMessageDOM: Story = {
 		const [$check] = useState<CheckPropValue<typeof model>>(() => {
 			return {
 				// eslint-disable-next-line @typescript-eslint/no-unused-vars
-				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): CheckResult => {
+				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): HxCheckResult => {
 					const {newValue} = event;
 					if (newValue == null || newValue.trim().length < 5) {
 						return 'Value must be at least 5 characters';
@@ -274,7 +274,7 @@ export const MultipleValidationRules: Story = {
 		const [$check] = useState<CheckPropValue<typeof model>>(() => {
 			return {
 				// eslint-disable-next-line @typescript-eslint/no-unused-vars
-				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): CheckResult => {
+				handle: (event: ValueChangedEvent, _model: HxObject<typeof model>, _context: HxContext): HxCheckResult => {
 					const {newValue} = event;
 					if (newValue == null || newValue.trim().length === 0) {
 						return 'Email is required';

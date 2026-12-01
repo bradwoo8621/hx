@@ -6,7 +6,6 @@ import {
 	configHxButtonBar,
 	configHxCallout,
 	configHxCheckbox,
-	configHxCommon,
 	configHxDateTimePicker,
 	configHxFlex,
 	configHxFormatInput,
@@ -36,7 +35,6 @@ import {
 	type HxButtonSettings,
 	type HxCalloutSettings,
 	type HxCheckboxSettings,
-	type HxCommonSettings,
 	type HxDateTimePickerSettings,
 	type HxFlexSettings,
 	type HxFormatInputSettings,
@@ -60,11 +58,17 @@ import {
 	type HxWithCheckSettings,
 	type HxWithPopupSettings
 } from '../components';
-import {configHxContext, configHxTooltip, type HxContextSettings, type HxTooltipSettings} from '../contexts';
+import {
+	configHxRoot,
+	configHxTooltip,
+	configHxWithCheckContext,
+	type HxRootSettings,
+	type HxTooltipSettings,
+	type HxWithCheckContextSettings
+} from '../contexts';
 
 export interface HxSettingsAll {
-	common?: HxCommonSettings;
-	context?: HxContextSettings;
+	root?: HxRootSettings;
 
 	label?: HxLabelSettings;
 	badge?: HxBadgeSettings;
@@ -101,6 +105,8 @@ export interface HxSettingsAll {
 
 	withCheck?: HxWithCheckSettings;
 	withPopup?: HxWithPopupSettings;
+
+	withCheckContext?: HxWithCheckContextSettings;
 }
 
 // noinspection JSUnusedGlobalSymbols
@@ -109,13 +115,8 @@ export class HxSettings {
 	private constructor() {
 	}
 
-	static common(settings: HxCommonSettings): typeof HxSettings {
-		configHxCommon(settings);
-		return HxSettings;
-	}
-
-	static context(settings: HxContextSettings): typeof HxSettings {
-		configHxContext(settings);
+	static root(settings: HxRootSettings): typeof HxSettings {
+		configHxRoot(settings);
 		return HxSettings;
 	}
 
@@ -266,6 +267,11 @@ export class HxSettings {
 
 	static withPopup(settings: HxWithPopupSettings): typeof HxSettings {
 		configHxWithPopup(settings);
+		return HxSettings;
+	}
+
+	static withCheckContext(settings: HxWithCheckContextSettings): typeof HxSettings {
+		configHxWithCheckContext(settings);
 		return HxSettings;
 	}
 

@@ -5,7 +5,7 @@ export interface HxTooltipSettings {
 	zIndex?: number;
 	/** default delay in millisecond for showing tooltip */
 	showDelay?: number;
-	/** default deplasy in millisecond for hiding tooltip, after showing */
+	/** default delay in millisecond for hiding tooltip, after showing */
 	hideDelay?: number;
 	/** Default horizontal padding size */
 	paddingX?: HxPadding;

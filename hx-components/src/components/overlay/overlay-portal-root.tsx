@@ -9,7 +9,7 @@ import type {HxOverlayPortalRootProps} from './types';
 
 export const HxOverlayPortalRoot = <T extends object>(props: HxOverlayPortalRootProps<T>) => {
 	const {
-		role,
+		role, $overlayHandle,
 		hideOnClickBackdrop = HxOverlayDefaults.hideOnClickBackdrop, hideOnEscape = HxOverlayDefaults.hideOnEscape,
 		tabTrap = true,
 		zIndex = HxOverlayDefaults.zIndex,
@@ -107,7 +107,7 @@ export const HxOverlayPortalRoot = <T extends object>(props: HxOverlayPortalRoot
 	}, [tabTrap, internalContext]);
 	useHxHierarchyBound(rootRef);
 
-	return <div data-hx-portal-root=""
+	return <div data-hx-portal-root="" data-hx-overlay-handle={$overlayHandle}
 	            data-hx-theme={context.theme.currentForDOM()}
 	            data-hx-language={context.language.current()}
 	            style={{zIndex}}

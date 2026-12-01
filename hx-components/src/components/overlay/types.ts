@@ -45,6 +45,11 @@ export interface HxOverlayBackdropProps {
 }
 
 export interface HxOverlayPortalRootProps<T extends object> extends HxOverlayBackdropProps, HxOverlayContentProps<T> {
+	/**
+	 * Instance handle for the overlay, provided by the overlay context
+	 * Once passed, this value should never be changed during component lifecycle
+	 */
+	$overlayHandle: HxOverlayInstanceHandle;
 	/** Optional stack order of the overlay for z-index management, defaults to 1000 */
 	zIndex?: number;
 	/** whether to allow hide when click on backdrop */
@@ -60,11 +65,6 @@ export interface HxOverlayPortalRootProps<T extends object> extends HxOverlayBac
  * Extends base component data props with overlay-specific properties
  */
 export interface HxOverlayPortalProps<T extends object> extends HxOverlayPortalRootProps<T> {
-	/**
-	 * Instance handle for the overlay, provided by the overlay context
-	 * Once passed, this value should never be changed during component lifecycle
-	 */
-	$overlayHandle: HxOverlayInstanceHandle;
 	/**
 	 * Callback when overlay first show.
 	 */

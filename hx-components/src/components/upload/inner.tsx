@@ -1,5 +1,4 @@
 import {ERO} from '@hx/data';
-import {nanoid} from 'nanoid';
 // @ts-expect-error import React
 import React, {
 	type ChangeEvent,
@@ -13,7 +12,7 @@ import React, {
 } from 'react';
 import {useHxContext} from '../../contexts';
 import {useDataMonitor, usePropsToDomExpose} from '../../hooks';
-import {HxDataPropToAttrValueComputer} from '../../utils';
+import {HxDataPropToAttrValueComputer, random10} from '../../utils';
 import {HxUploadDefaults} from './defaults';
 import type {HxUploadedFile, HxUploadFile, HxUploadingFile, HxUploadInnerProps} from './types';
 import {UploadButton} from './upload-button';
@@ -34,6 +33,8 @@ export const HxUploadInner =
 			color = HxUploadDefaults.color, variant = HxUploadDefaults.variant,
 			maxFileCount: givenMaxFileCount, maxFileSize: givenMaxFileSize = Infinity, accept: givenAccept, capture,
 			read, write, upload, download, preview, thumbnail,
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			$withCheck: _,
 			buttonUploadKey = HxUploadDefaults.buttonUploadKey,
 			galleryUploadKey = HxUploadDefaults.galleryUploadKey,
 			dndUploadKey = HxUploadDefaults.dndUploadKey, dndDescKey = HxUploadDefaults.dndDescKey,
@@ -46,7 +47,7 @@ export const HxUploadInner =
 		const fileInputRef = useRef<HTMLInputElement>(null);
 		const uploadingFilesRef = useRef<Array<HxUploadingFile>>([]);
 		// tracks every visible file (uploaded + uploading) paired with a stable React key.
-		// keys are assigned once via nanoid and reused across renders so React doesn't remount items.
+		// keys are assigned once via random id and reused across renders so React doesn't remount items.
 		const allFileKeysRef = useRef<Array<[HxUploadFile, string]>>([]);
 		useAcceptCheck(variant, givenAccept);
 		useEffect(() => {
@@ -198,7 +199,7 @@ export const HxUploadInner =
 			// handle the uploading result, which needs to be rendered
 			uploadingFilesRef.current.push(...uploading);
 			allFileKeysRef.current.push(...uploading.map(file => {
-				return [ERO.revoke(file.details), nanoid(10)] as [HxUploadFile, string];
+				return [ERO.revoke(file.details), random10()] as [HxUploadFile, string];
 			}));
 			uploadContext.clearError();
 			context.forceUpdate();
@@ -230,7 +231,7 @@ export const HxUploadInner =
 		allFileKeysRef.current = allFiles.map(file => {
 			return [
 				ERO.revoke(file.details),
-				keysMap.get(ERO.revoke(file.details)) ?? nanoid(10)
+				keysMap.get(ERO.revoke(file.details)) ?? random10()
 			];
 		});
 		const filesContent = <>
@@ -280,7 +281,9 @@ export const HxUploadInner =
 		return <div {...restProps}
 		            data-hx-upload=""
 		            data-hx-upload-variant={['dnd', 'gallery'].includes(variant) ? variant : 'button'}
-		            ref={ref}>
+			// upload always with check unless it is disabled
+			        data-hx-with-check={!disabled ? '' : (void 0)}
+			        ref={ref}>
 			{content}
 		</div>;
 	}) as unknown as HxUploadInnerType;

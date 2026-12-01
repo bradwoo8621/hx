@@ -3,12 +3,12 @@ import {act, waitFor} from '@testing-library/react';
 import {type ReactNode, useEffect} from 'react';
 import {describe, expect, it, type Mock, vi} from 'vitest';
 import {
-	AnyCheckScope,
-	type CheckCallbackFunc,
-	type CheckScope,
+	HxAnyCheckScope,
+	type HxWCChecksInvokeCallbackFunc,
+	type HxCheckScope,
 	type HxContext,
 	HxWithCheckInput,
-	ManualCheckField,
+	HxManualCheckField,
 	useHxContext
 } from '../src';
 import {queryByDataAttr, renderWithProvider} from './test-utils';
@@ -21,11 +21,11 @@ interface DispatchSetup {
 	 * dispatches through the context of the rendered provider and returns the callback.
 	 * the rules run synchronously, a dispatch that found errors calls back in the next animation frame
 	 */
-	dispatch: (scopes?: CheckScope | Array<CheckScope>) => Mock<CheckCallbackFunc>;
+	dispatch: (scopes?: HxCheckScope | Array<HxCheckScope>) => Mock<HxWCChecksInvokeCallbackFunc>;
 }
 
 /** hands the component context of the provider to the test, once after every render */
-const ContextProbe = (props: {onContext: (context: HxContext) => void}) => {
+const ContextProbe = (props: { onContext: (context: HxContext) => void }) => {
 	const {onContext} = props;
 	const context = useHxContext();
 	useEffect(() => {
@@ -54,9 +54,9 @@ const renderDispatchable = (children: ReactNode): DispatchSetup => {
 			result.unmount();
 		},
 		dispatch: scopes => {
-			const callback = vi.fn<CheckCallbackFunc>();
+			const callback = vi.fn<HxWCChecksInvokeCallbackFunc>();
 			act(() => {
-				captured[0].checks.check(callback, scopes);
+				captured[0].checks.check(callback, {scopes});
 			});
 			return callback;
 		}
@@ -64,7 +64,7 @@ const renderDispatchable = (children: ReactNode): DispatchSetup => {
 };
 
 /** waits until the callback of a dispatch that found errors has run */
-const awaitErrored = async (callback: Mock<CheckCallbackFunc>): Promise<void> => {
+const awaitErrored = async (callback: Mock<HxWCChecksInvokeCallbackFunc>): Promise<void> => {
 	await waitFor(() => expect(callback).toHaveBeenCalledTimes(1));
 };
 
@@ -73,15 +73,15 @@ describe('with-check manual dispatch', () => {
 		const model = reactive({name: ''});
 		const handle = vi.fn(() => 'Required');
 		const setup = renderDispatchable(<HxWithCheckInput $model={model} $field="name" alwaysKeepMessageDOM
-		                                                $check={{handle}}/>);
+		                                                   $check={{handle}}/>);
 
 		const callback = setup.dispatch();
 		expect(handle).toHaveBeenCalledTimes(1);
 		await awaitErrored(callback);
-		expect(callback.mock.calls[0][0]).toBe(true);
+		expect(callback.mock.calls[0][0].hasError).toBe(true);
 		const message = queryByDataAttr(setup.container, 'data-hx-label-check-msg');
 		expect(message?.textContent).toBe('Required');
-		const errors = callback.mock.calls[0][1] ?? [];
+		const errors = callback.mock.calls[0][0].errors ?? [];
 		expect(errors).toHaveLength(1);
 		expect(errors[0].error).toEqual({level: 'error', message: 'Required'});
 		expect(errors[0].el).toBe(message);
@@ -97,7 +97,7 @@ describe('with-check manual dispatch', () => {
 		await awaitErrored(callback);
 		const message = queryByDataAttr(setup.container, 'data-hx-label-check-msg');
 		expect(message?.textContent).toBe('Required');
-		expect(callback.mock.calls[0][1]?.[0].el).toBe(message);
+		expect(callback.mock.calls[0][0].errors?.[0].el).toBe(message);
 	});
 
 	it('calls back with false and clears the message once the rule passes', async () => {
@@ -105,13 +105,13 @@ describe('with-check manual dispatch', () => {
 		let failing = true;
 		const handle = vi.fn(() => failing ? 'Required' : (void 0));
 		const setup = renderDispatchable(<HxWithCheckInput $model={model} $field="name" alwaysKeepMessageDOM
-		                                                $check={{handle}}/>);
+		                                                   $check={{handle}}/>);
 		setup.dispatch();
 		expect(queryByDataAttr(setup.container, 'data-hx-label-check-msg')?.textContent).toBe('Required');
 
 		failing = false;
 		const callback = setup.dispatch();
-		await waitFor(() => expect(callback.mock.calls).toEqual([[false]]));
+		await waitFor(() => expect(callback.mock.calls).toEqual([[{hasError: false}]]));
 		expect(queryByDataAttr(setup.container, 'data-hx-label-check-msg')?.textContent).toBe('');
 	});
 
@@ -125,7 +125,7 @@ describe('with-check manual dispatch', () => {
 		const setup = renderDispatchable(<HxWithCheckInput $model={model} $field="name" $check={{handle}}/>);
 
 		setup.dispatch();
-		expect(paths).toEqual([`${ManualCheckField}|${ManualCheckField}`]);
+		expect(paths).toEqual([`${HxManualCheckField}|${HxManualCheckField}`]);
 	});
 
 	it('stops running the rule after the component unmounts', async () => {
@@ -136,7 +136,7 @@ describe('with-check manual dispatch', () => {
 		handle.mockClear();
 
 		const callback = setup.dispatch();
-		await waitFor(() => expect(callback.mock.calls).toEqual([[false]]));
+		await waitFor(() => expect(callback.mock.calls).toEqual([[{hasError: false}]]));
 		expect(handle).not.toHaveBeenCalled();
 	});
 
@@ -153,7 +153,7 @@ describe('with-check manual dispatch', () => {
 		const callback = setup.dispatch();
 		expect(handle).toHaveBeenCalledTimes(1);
 		await awaitErrored(callback);
-		expect(callback.mock.calls[0][1]).toHaveLength(1);
+		expect(callback.mock.calls[0][0].errors).toHaveLength(1);
 	});
 
 	it('runs a scoped rule only when the dispatch names its scope or no scope', async () => {
@@ -173,7 +173,7 @@ describe('with-check manual dispatch', () => {
 		expect(save).toHaveBeenCalledTimes(1);
 		expect(always).toHaveBeenCalledTimes(2);
 		await awaitErrored(callback);
-		expect(callback.mock.calls[0][0]).toBe(true);
+		expect(callback.mock.calls[0][0].hasError).toBe(true);
 
 		setup.dispatch();
 		expect(save).toHaveBeenCalledTimes(2);
@@ -184,7 +184,7 @@ describe('with-check manual dispatch', () => {
 		const model = reactive({name: ''});
 		const handle = vi.fn(() => 'Any');
 		const setup = renderDispatchable(<HxWithCheckInput $model={model} $field="name"
-		                                                $check={{scopes: ['other', AnyCheckScope], handle}}/>);
+		                                                   $check={{scopes: ['other', HxAnyCheckScope], handle}}/>);
 
 		setup.dispatch('other');
 		setup.dispatch('save');
@@ -201,10 +201,10 @@ describe('with-check manual dispatch', () => {
 			<HxWithCheckInput $model={model} $field="name" $check={{scopes: ['load'], handle: load}}/>
 		</>);
 
-		const callback = setup.dispatch(['nothing', AnyCheckScope]);
+		const callback = setup.dispatch(['nothing', HxAnyCheckScope]);
 		expect(save).toHaveBeenCalledTimes(1);
 		expect(load).toHaveBeenCalledTimes(1);
 		await awaitErrored(callback);
-		expect(callback.mock.calls[0][0]).toBe(true);
+		expect(callback.mock.calls[0][0].hasError).toBe(true);
 	});
 });

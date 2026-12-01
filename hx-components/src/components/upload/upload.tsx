@@ -26,7 +26,8 @@ export const HxWithCheckUpload = forwardRef(<T extends object>(props: HxWithChec
 	return <HxUploadProvider>
 		{/* @ts-expect-error ignore the $supplyOn type check */}
 		<HxUploadInner {...props}
-		               $supplyOn={HxWithCheckWithSingleFieldOptions.$supplyOn} $withCheck={true}
+		               $withCheck={props.$check?.handle != null}
+		               $supplyOn={HxWithCheckWithSingleFieldOptions.$supplyOn}
 		               ref={ref}/>
 	</HxUploadProvider>;
 }) as unknown as HxWithCheckUploadType;

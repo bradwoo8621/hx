@@ -1,5 +1,6 @@
 export * from './react-context';
 
+export * from './nano';
 export * from './data';
 export * from './props';
 export * from './dom';

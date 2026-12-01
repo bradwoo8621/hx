@@ -1,4 +1,5 @@
 import type {HxContext} from '../../contexts';
+import {HxRootDefaults} from '../../contexts/defaults';
 import type {
 	HxDateTimeFormatDataChar,
 	HxDateTimeFormatFixedChar,
@@ -6,7 +7,6 @@ import type {
 	HxParsedDateTimeFormat
 } from '../../types';
 import {DateParseUtils, HxConsole, type HxParsedDataTime, StringUtils} from '../../utils';
-import {HxCommonDefaults} from '../common/defaults';
 import {AbstractHxFormatInputPatternKit} from './abstract-format-input-kit';
 import {HxFormatInputDefaults} from './defaults';
 import type {
@@ -267,7 +267,7 @@ export class HxFormatInputDateTimePatternKit extends AbstractHxFormatInputPatter
 		super();
 		this.format = HxFormatInputDateTimePatternParser.transform(pattern);
 		this.options = {
-			valueFormat: DateParseUtils.parseFormat(options?.valueFormat || HxFormatInputDefaults.datetimeValueFormat || HxCommonDefaults.datetimeValueFormat),
+			valueFormat: DateParseUtils.parseFormat(options?.valueFormat || HxFormatInputDefaults.datetimeValueFormat || HxRootDefaults.datetimeValueFormat),
 			defaultValues: DateParseUtils.parseDefaultValue(options?.defaultValue, false) as Required<HxDateTimeValue>,
 			charPlaceholderOnEmpty: options?.charPlaceholderOnEmpty ?? HxFormatInputDefaults.datetimeCharPlaceholderOnEmpty
 		};

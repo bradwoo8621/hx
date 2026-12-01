@@ -1,5 +1,5 @@
 import {HxThemeKey} from '../consts';
-import {HxContextDefaults} from '../defaults';
+import {HxRootDefaults} from '../defaults';
 import type {HxThemeCode, HxThemeDOMCode} from '../types';
 
 export class HxThemeContext {
@@ -87,7 +87,7 @@ export class HxThemeContext {
 
 	private static switchToDefault(): void {
 		localStorage.removeItem(HxThemeKey);
-		HxThemeContext.doSwitch(HxContextDefaults.themeCode, false);
+		HxThemeContext.doSwitch(HxRootDefaults.themeCode, false);
 	}
 
 	/**
@@ -115,7 +115,7 @@ export class HxThemeContext {
 
 	static current(): HxThemeCode {
 		if (HxThemeContext.CurrentThemeCode == null) {
-			HxThemeContext.CurrentThemeCode = localStorage.getItem(HxThemeKey)?.trim() || HxContextDefaults.themeCode;
+			HxThemeContext.CurrentThemeCode = localStorage.getItem(HxThemeKey)?.trim() || HxRootDefaults.themeCode;
 		}
 		return HxThemeContext.CurrentThemeCode;
 	}
