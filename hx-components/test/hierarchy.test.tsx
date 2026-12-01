@@ -161,8 +161,11 @@ describe('HxHierarchy integration', () => {
 			</HxPanel>
 		);
 		const target = queryByDataAttr(container, 'data-hx-target')!;
+		// HxDOMRoot binds the root context too, so it is collected after the two panels
+		expect(allHierarchyContexts(target).map(h => h.name()))
+			.toEqual(['HxPanelContext', 'HxPanelContext', 'HxRootContext']);
 		const contexts = allHxComponentContexts(target) as Array<PanelContextLike>;
-		expect(contexts).toHaveLength(2);
+		expect(contexts).toHaveLength(3);
 
 		// document order: the outer header renders before the inner one
 		const buttons = container.querySelectorAll('[data-hx-panel-collapse-button]');
