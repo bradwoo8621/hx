@@ -44,10 +44,15 @@ export const autofocus = (
 	const {roots, overlays, elements} = computeErrorScopes(errors);
 
 	const checkedSelector = ignoreWarn ? '[data-hx-checked=error]' : '[data-hx-checked]';
-	const selector = [
+	const selectors = [
 		...roots.map(root => `div[data-hx-root][data-hx-root-handle="${root.getHandle()}"] *${checkedSelector}`),
 		...overlays.map(overlay => `div[data-hx-portal-root][data-hx-overlay-handle="${overlay.getHandle()}"] *${checkedSelector}`)
-	].join(',');
+	];
+	if (selectors.length === 0) {
+		return;
+	}
+
+	const selector = selectors.join(',');
 
 	const allElements = [...new Set([
 		...Array.from(document.querySelectorAll(selector)),
