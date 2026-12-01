@@ -48,16 +48,19 @@ export const autofocus = (
 		...roots.map(root => `div[data-hx-root][data-hx-root-handle="${root.getHandle()}"] *${checkedSelector}`),
 		...overlays.map(overlay => `div[data-hx-portal-root][data-hx-overlay-handle="${overlay.getHandle()}"] *${checkedSelector}`)
 	];
+
+	let allElements: Array<HTMLElement>;
 	if (selectors.length === 0) {
-		return;
+		allElements = [...new Set(elements)];
+	} else {
+		allElements = [...new Set([
+			...Array.from(document.querySelectorAll<HTMLElement>(selectors.join(','))),
+			...elements
+		])];
 	}
+	// TODO autofocus after check
+	console.log(allElements);
 
-	const selector = selectors.join(',');
-
-	const allElements = [...new Set([
-		...Array.from(document.querySelectorAll(selector)),
-		...elements
-	])];
 	// 	.map(el => {
 	// 	if (el.hasAttribute('data-hx-label-check-msg')) {
 	// 		const withCheckNode = el.closest('[data-hx-with-check]');
@@ -71,6 +74,4 @@ export const autofocus = (
 	// 		return el;
 	// 	}
 	// });
-	// TODO autofocus after check
-	console.log(allElements);
 };

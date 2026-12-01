@@ -133,12 +133,14 @@ When `true`, the message DOM element always exists (with empty text when no erro
 
 ### Manual check
 
-Every validated component registers its rule with the provider, so one call runs all of them, for example on submit. `useHxContext().checks.check(callback, options?)` runs the registered rules and updates their messages. The callback receives one object: when a rule returned a message it calls `callback({ hasError: true, errors })` once the messages are rendered; otherwise it calls `callback({ hasError: false })` right away. `options` accepts `scopes` (same forms as `$check.scopes`), plus `autofocus` and `ignoreWarn`, whose defaults come from `configHxWithCheckContext`.
+Every validated component registers its rule with the provider, so one call runs all of them, for example on submit. `useHxContext().checks.check(callback, options?)` runs the registered rules and updates their messages. The callback receives one object and is invoked asynchronously: when a rule returned a message it calls `callback({ hasError: true, errors })` after every rule ran and the messages were rendered; when no rule returned a message it calls `callback({ hasError: false })` once the rules ran. `options` accepts `scopes` (same forms as `$check.scopes`), plus `autofocus` and `ignoreWarn`, whose defaults come from `configHxWithCheckContext`.
 
 - `hasError` is `true` when at least one rule returned a message. A `warn` level counts.
 - `errors` lists the results in the order the rules ran, each `{ error, context, el }`: the `HxCheckResultWithLevel`, the context of the component that raised it, and the element of its message.
 - `el` only assists scrolling to or focusing the message. It is the message element once that element is rendered, and it is absent when the rule renders no message.
 - `scopes` selects the rules to run. A rule with `scopes` runs only for a dispatch that names one of them. A rule with `HxAnyCheckScope` in its `scopes`, or without `scopes`, runs on every dispatch. A dispatch without `scopes`, or with `HxAnyCheckScope` in its array, runs every rule.
+
+Each rule has an invocation budget of `invokeTimeout` (default 100 ms, minimum 100). A rule that throws synchronously, or does not report back within the budget, fails the dispatch closed: the callback gets `{ hasError: true, errors: [] }`. `errors` is intentionally empty rather than a partial list, so treat `hasError: true` with no errors as "a rule could not be evaluated".
 
 ```tsx
 const context = useHxContext();
@@ -236,5 +238,5 @@ When `$supplyOn` is provided, any `DynamicCheck` that omits `on` will use this a
 import { configHxWithCheck, configHxWithCheckContext } from '@hx/components';
 configHxWithCheck({ alwaysKeepMessageDOM: false });
 // defaults used by the manual dispatch
-configHxWithCheckContext({ autoFocusFirst: true, ignoreWarn: false });
+configHxWithCheckContext({ autoFocusFirst: true, ignoreWarn: false, invokeTimeout: 100 });
 ```

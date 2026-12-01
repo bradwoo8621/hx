@@ -12,13 +12,28 @@ import {HxConsole} from '../../utils';
 import {computeMonitorPaths} from './monitor-compute';
 import type {DataCheckState, UseCheckMonitorOptions, UseCheckMonitorResult} from './types';
 
+interface ManualCheckCallbackRef {
+	error?: HxCheckResultWithLevel;
+	callback?: HxWCCCheckInvokeCallbackFunc;
+}
+
 export const useCheckMonitor =
 	<T extends object>(options: UseCheckMonitorOptions<T>): UseCheckMonitorResult => {
 		const {$model, $check, $supplyOn, elementRef} = options;
 
 		const context = useHxContext();
 		const stateRef = useRef<DataCheckState>({});
+		const manualCheckCallbackRef = useRef<ManualCheckCallbackRef>({});
 
+		useEffect(() => {
+			if (manualCheckCallbackRef.current.error != null) {
+				const {error, callback} = manualCheckCallbackRef.current;
+				delete manualCheckCallbackRef.current.error;
+				delete manualCheckCallbackRef.current.callback;
+				callback?.({error, context, elRef: elementRef});
+			}
+			// eslint-disable-next-line react-hooks/refs,react-hooks/exhaustive-deps
+		}, [manualCheckCallbackRef.current.error]);
 		useEffect(() => {
 			if ($check == null) {
 				return;
@@ -30,7 +45,7 @@ export const useCheckMonitor =
 				return;
 			}
 
-			const doCheck = (event: ValueChangedEvent): HxCheckResultWithLevel | undefined => {
+			const doCheck = (event: ValueChangedEvent, callback?: HxWCCCheckInvokeCallbackFunc): HxCheckResultWithLevel | undefined => {
 				const originState = stateRef.current.error == null
 					? {}
 					: {error: {...stateRef.current.error}};
@@ -42,9 +57,32 @@ export const useCheckMonitor =
 				} else {
 					stateRef.current.error = error;
 				}
+
 				if (originState.error?.level != stateRef.current.error?.level
 					|| originState.error?.message !== stateRef.current.error?.message) {
+					// not same as origin
+					if (callback != null) {
+						if (stateRef.current.error != null) {
+							// error checked out, pend callback invoking to wait for element ref setup
+							if (manualCheckCallbackRef.current.error != null
+								&& manualCheckCallbackRef.current.callback != null) {
+								manualCheckCallbackRef.current.callback({
+									error: manualCheckCallbackRef.current.error, context, elRef: elementRef
+								});
+							}
+							manualCheckCallbackRef.current = {error: stateRef.current.error, callback};
+						} else {
+							// no error checked out
+							callback();
+						}
+					}
 					context.forceUpdate();
+				} else if (stateRef.current.error != null) {
+					// in case error checked out, but no needs to repaint, invoke callback directly
+					callback?.({error: stateRef.current.error, context, elRef: elementRef});
+				} else {
+					// no error checked out
+					callback?.();
 				}
 				return stateRef.current.error;
 			};
@@ -79,10 +117,7 @@ export const useCheckMonitor =
 			};
 			const scopes = computeCheckScopes($check.scopes);
 			const manualHandleFunc = (callback: HxWCCCheckInvokeCallbackFunc) => {
-				const error = doCheck(ERO.changeEventOf($model, HxManualCheckField, (void 0), (void 0)));
-				if (error != null && error.message != null) {
-					callback({error, context, elRef: elementRef});
-				}
+				doCheck(ERO.changeEventOf($model, HxManualCheckField, (void 0), (void 0)), callback);
 			};
 			let registeredScopes: [HxCheckScope, ...Array<HxCheckScope>];
 			if (scopes.length === 0 || scopes.includes(HxAnyCheckScope)) {

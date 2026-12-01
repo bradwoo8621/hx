@@ -133,12 +133,14 @@ $check={{
 
 ### 手动派发
 
-每个验证组件都会把自己的规则注册到 provider，调用一次即可全部运行，例如在提交时。`useHxContext().checks.check(callback, options?)` 运行已注册的规则并更新各自的消息。回调接收一个对象：有规则返回消息时，等消息渲染完成后调用 `callback({ hasError: true, errors })`；否则立即调用 `callback({ hasError: false })`。`options` 支持 `scopes`（写法与 `$check.scopes` 相同），以及 `autofocus`、`ignoreWarn`，后两者的默认值来自 `configHxWithCheckContext`。
+每个验证组件都会把自己的规则注册到 provider，调用一次即可全部运行，例如在提交时。`useHxContext().checks.check(callback, options?)` 运行已注册的规则并更新各自的消息。回调接收一个对象，并且是异步触发的：有规则返回消息时，等全部规则跑完、消息渲染完成后调用 `callback({ hasError: true, errors })`；没有规则返回消息时，等规则跑完后调用 `callback({ hasError: false })`。`options` 支持 `scopes`（写法与 `$check.scopes` 相同），以及 `autofocus`、`ignoreWarn`，后两者的默认值来自 `configHxWithCheckContext`。
 
 - `hasError`：至少有一条规则返回了消息时为 `true`，`warn` 级别也算。
 - `errors`：按规则的运行顺序列出结果，每项是 `{ error, context, el }`，即 `HxCheckResultWithLevel`、抛出错误的组件上下文，以及对应消息的元素。
 - `el` 只是用来辅助滚动或聚焦到消息的。消息元素渲染出来之后它就是该元素，规则没有渲染消息时它没有值。
 - `scopes` 用来选择要运行的规则。带 `scopes` 的规则只在派发指定了其中之一时运行；`scopes` 里含 `HxAnyCheckScope` 或没有 `scopes` 的规则，每次派发都运行。不指定 `scopes` 的派发，或数组里含 `HxAnyCheckScope` 的派发，会运行全部规则。
+
+每条规则都有一个调用预算 `invokeTimeout`（默认 100 ms，最小 100）。规则同步抛异常，或在预算内没有回报，都会按失败关闭处理：回调收到 `{ hasError: true, errors: [] }`。这里的 `errors` 是故意留空，而不是部分结果；因此收到 `hasError: true` 且 `errors` 为空时，应理解为“有规则无法完成校验”。
 
 ```tsx
 const context = useHxContext();
@@ -236,5 +238,5 @@ const ValidatedCustom = HxWithCheck(MyComponent, {
 import { configHxWithCheck, configHxWithCheckContext } from '@hx/components';
 configHxWithCheck({ alwaysKeepMessageDOM: false });
 // 手动派发使用的默认值
-configHxWithCheckContext({ autoFocusFirst: true, ignoreWarn: false });
+configHxWithCheckContext({ autoFocusFirst: true, ignoreWarn: false, invokeTimeout: 100 });
 ```

@@ -1,9 +1,14 @@
 // @ts-expect-error import React
 import React, {type ReactNode, useContext, useState} from 'react';
 import {HxAnyCheckScope, type HxCheckScope, type WithRequired} from '../../types';
-import {AbstractHxReactContext, createHxReactContext, type HxReactContext} from '../../utils';
+import {AbstractHxReactContext, createHxReactContext, HxConsole, type HxReactContext} from '../../utils';
 import {HxWithCheckContextDefaults} from './defaults';
-import type {HxWCChecksInvokeCallbackFunc, HxWCChecksInvokeOptions, HxWCCCheckInvokeFunc, HxWCCCheckInvokeResult} from './types';
+import type {
+	HxWCCCheckInvokeFunc,
+	HxWCCCheckInvokeResult,
+	HxWCChecksInvokeCallbackFunc,
+	HxWCChecksInvokeOptions
+} from './types';
 import {autofocus} from './utils';
 
 /**
@@ -14,13 +19,18 @@ export interface HxWithCheckContext extends HxReactContext {
 	/**
 	 * Run the registered rules and report the outcome to the callback. Every rule that
 	 * runs updates its message, and a rule that passes clears the message it showed.
-	 * @param callback - Called right away with `false` when no rule returned a message.
-	 * Otherwise, called in the next animation frame with `true` and the errors, so that
-	 * the messages are already rendered
+	 * The callback is invoked asynchronously.
+	 * @param callback - Called with `{hasError: false}` once no rule returned a message,
+	 * or with `{hasError: true, errors}` after every rule ran and the messages were
+	 * repainted.
+	 * A rule that throws synchronously, or does not report within
+	 * {@link HxWithCheckContextDefaults.invokeTimeout} (default 100ms, minimum 100),
+	 * fails the dispatch closed: the callback receives `{hasError: true, errors: []}`,
+	 * where `errors` is deliberately empty rather than a partial list.
 	 * @param options - Check options
-	 * @param options.scopes - Check scopes to run. Without it, or with `AnyCheckScope`, every rule
+	 * @param options.scopes - Check scopes to run. Without it, or with `HxAnyCheckScope`, every rule
 	 * runs. Otherwise, a rule runs when it has no `scopes`, or when its `scopes` contains
-	 * `AnyCheckScope` or one of the given scopes
+	 * `HxAnyCheckScope` or one of the given scopes
 	 */
 	check(callback: HxWCChecksInvokeCallbackFunc, options?: HxWCChecksInvokeOptions): void;
 	/**
@@ -97,24 +107,41 @@ class HxWithCheckContextImpl extends AbstractHxReactContext implements HxWithChe
 
 		let hasError = false;
 		const errors: Array<WithRequired<HxWCCCheckInvokeResult, 'error'>> = [];
-		const invokeCallback = (result?: HxWCCCheckInvokeResult) => {
-			if (result?.error?.message != null) {
-				hasError = true;
-				errors.push({...result});
-			}
-		};
-		for (const invoke of invokes) {
-			invoke(invokeCallback);
-		}
+		let callbackInvoked = false;
 
-		if (hasError) {
-			// the element ref from callback function might not be set yet,
-			// maybe the dom node is installed in next react render phase after error checked out.
-			// so waiting for next frame if there is any ref caught and ref.current remains lacked.
-			const shouldWait = errors.some(({elRef}) => {
-				return elRef != null && elRef.current == null;
+		Promise.all(invokes.map(invoke => {
+			return new Promise<void>((resolve, reject) => {
+				let rejected = false;
+				const timeoutHandle = window.setTimeout(() => {
+					HxConsole.error('Invoke check rule timeout.');
+					rejected = true;
+					reject();
+				}, HxWithCheckContextDefaults.invokeTimeout);
+				try {
+					invoke((result?: HxWCCCheckInvokeResult) => {
+						if (!rejected) {
+							if (result?.error?.message != null) {
+								hasError = true;
+								errors.push({...result});
+							}
+							window.clearTimeout(timeoutHandle);
+							resolve();
+						} else {
+							HxConsole.warn('Invoke check rules timeout and rejected already (treated as no error checked out), and finally unexpectedly callback invoked.');
+						}
+					});
+				} catch (e) {
+					if (!rejected) {
+						HxConsole.error('Unexpectedly error occurred on invoke check rule.', e);
+						window.clearTimeout(timeoutHandle);
+						reject();
+					} else {
+						HxConsole.warn('Invoke check rules timeout and rejected already (treated as no error checked out), and finally unexpectedly error occurred on invoke check rule.', e);
+					}
+				}
 			});
-			const doCallbackError = () => {
+		})).then(() => {
+			if (hasError) {
 				const ignoreWarn = options?.ignoreWarn ?? HxWithCheckContextDefaults.ignoreWarn;
 				const computedErrors = errors.map(({error, context, elRef}) => {
 					const el = elRef?.current ?? (void 0);
@@ -124,16 +151,18 @@ class HxWithCheckContextImpl extends AbstractHxReactContext implements HxWithChe
 					// focus the first error, and scroll to viewport
 					autofocus(computedErrors, {ignoreWarn});
 				}
+				callbackInvoked = true;
 				callback({hasError: true, errors: computedErrors});
-			};
-			if (shouldWait) {
-				window.requestAnimationFrame(() => doCallbackError());
 			} else {
-				doCallbackError();
+				callbackInvoked = true;
+				callback({hasError: false});
 			}
-		} else {
-			callback({hasError: false});
-		}
+		}).catch(e => {
+			HxConsole.error('Unexpectedly error occurred on invoke check rules.', e);
+			if (!callbackInvoked) {
+				callback({hasError: true, errors: []});
+			}
+		});
 	}
 
 	/** @inheritdoc */
