@@ -37,7 +37,7 @@ export interface HxWithCheckContext extends HxReactContext {
 	 * Add a rule so that `check` can run it
 	 * @param invoke - Runs the rule and reports its result to the given callback
 	 * @param scopes - Check scopes the rule belongs to. A tuple that contains
-	 * `AnyCheckScope` makes the rule run on every dispatch
+	 * `HxAnyCheckScope` makes the rule run on every dispatch
 	 */
 	register(invoke: HxWCCCheckInvokeFunc, scopes: [HxCheckScope, ...Array<HxCheckScope>]): void;
 	/**
