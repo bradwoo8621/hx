@@ -1,6 +1,6 @@
 # Tooltip
 
-An accessory — not a standalone component — that any component accepting common props can attach via the shared `tooltip` prop. Supports 12 placement positions, viewport-aware flip and RTL mirroring. Rendered in a portal by `HxTooltipProvider`, which `HxContextProvider` already includes.
+An accessory — not a standalone component — that any component accepting common props can attach via the shared `tooltip` prop. Supports 12 placement positions, viewport-aware flip and RTL mirroring. Rendered in a portal by `HxTooltipProvider`, which `HxRoot` already includes.
 
 ## Usage
 
@@ -34,7 +34,7 @@ If the requested position has no room, the tooltip flips once to its opposite (`
 
 ## Context API
 
-Components that need full control can use the tooltip context (provided by `HxTooltipProvider` or nested inside `HxContextProvider`).
+Components that need full control can use the tooltip context (provided by `HxTooltipProvider` or nested inside `HxRoot`).
 
 ```tsx
 const TooltipDemo = () => {

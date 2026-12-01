@@ -91,8 +91,7 @@ Tabs 的每个 tab 对 `$visible` / `$disabled` 同样支持这三种写法：
 
 ```ts
 import {
-  configHxCommon,
-  configHxContext,
+  configHxRoot,
   configHxCallout,
   configHxButton,
   configHxInput,
@@ -119,6 +118,7 @@ import {
   configHxUpload,
   configHxOverlay,
   configHxWithCheck,
+  configHxWithCheckContext,
   configHxActions,
   configHxButtonBar,
   configHxTooltip,
@@ -126,14 +126,14 @@ import {
 } from '@hx/components';
 ```
 
-需要单一入口时，`HxSettings.setup(settings)` 接受一个按组名（`common`、`context`、`overlay`、`tooltip`、`withCheck`、`withPopup` 等）组织的对象，并调用对应的 `configHx*` 函数。
+需要单一入口时，`HxSettings.setup(settings)` 接受一个按组名（`root`、`overlay`、`tooltip`、`withCheck`、`withCheckContext`、`withPopup` 等）组织的对象，并调用对应的 `configHx*` 函数。
 
-### 通用模型格式
+### 模型格式
 
-`configHxCommon()` 设置模型值显示的全局格式模式：
+`configHxRoot()` 同时设置模型值显示的全局格式模式：
 
 ```ts
-configHxCommon({
+configHxRoot({
   datetimeValueFormat: 'y/m/dTh:n:s',  // 默认：年-月-日T时:分:秒
   dateValueFormat: 'y/m/d',            // 默认：年-月-日
   timeValueFormat: 'h:n:s',            // 默认：时:分:秒
@@ -146,16 +146,16 @@ configHxCommon({
 
 | 导出 | 用途 |
 |------|------|
-| `HxContextProvider` / `useHxContext` | 应用根节点；提供 `$model` 注入支持、主题、语言、遮罩层、tooltip、hierarchy、校验注册表 `checks` 以及全局重置开关 |
+| `HxRoot` / `useHxContext` | 应用根节点；提供 `$model` 注入支持、主题、语言、遮罩层、tooltip、hierarchy、校验注册表 `checks` 以及全局重置开关；渲染带唯一 `data-hx-root-handle` 的 `data-hx-root` |
 | `HxThemeProvider` / `useHxTheme` | 主题控制：`initialize`、`switchTo`、`light`、`dark`、`system`、`clear`、`current`、`currentForDOM`。切换会写入根/portal 节点的 `data-hx-theme`，不会重渲染子节点 |
 | `HxLanguageProvider` / `useHxLanguage` | 语言控制（参见 [国际化](./cn-hx-components-I18n)） |
 | `HxOverlayProvider` / `useHxOverlay` | 遮罩层模板的 `show(id, $model, callback)`（参见 [Overlay](./cn-hx-components-Overlay)） |
 | `HxOverlayTemplateProvider` / `useHxOverlayTemplate` | 单个模板的实例注册与关闭完成 |
-| `HxOverlayInstanceProvider` / `useHxOverlayInstance` | 单个实例的 `hide`;任意位置经 `findClosestHxOverlayInstance(useHxContext())` 获取 |
+| `HxOverlayInstanceProvider` / `useHxOverlayInstance` | 单个实例的 `getHandle()` 与 `hide`;任意位置经 `findClosestHxOverlayInstance(useHxContext())` 获取 |
 | `HxHierarchyProvider` | 把组件上下文包进祖先链（镜像 React 树）；配套 `useHxHierarchy` / `useHxHierarchyBound` 与 DOM 查找函数（见 [Hooks](./cn-hx-components-Hooks#usehxhierarchy)） |
 | `HxTooltipProvider` / `useHxTooltip` | Tooltip 的 portal 与生命周期（参见 [Tooltip](./cn-hx-tooltip)） |
 
-`HxContextProvider` 已内置主题、语言、遮罩层和 tooltip provider；只有在其之外构建时才需要单独渲染各个 provider。
+`HxRoot` 已内置主题、语言、遮罩层和 tooltip provider；只有在其之外构建时才需要单独渲染各个 provider。
 
 ## 工具提示（附属物）
 
@@ -201,19 +201,19 @@ Tooltip 是附属物，而非独立组件。任何接受公共 props 的组件�
 
 | 元素 | 属性 | 开关 |
 |------|------|------|
-| `<html>` | `data-hx-reset-styles` | `HxContextProvider` 的 `resetHtmlStyles` 属性 |
-| `<body>` | `data-hx-reset-styles` | `HxContextProvider` 的 `resetBodyStyles` 属性 |
+| `<html>` | `data-hx-reset-styles` | `HxRoot` 的 `resetHtmlStyles` 属性 |
+| `<body>` | `data-hx-reset-styles` | `HxRoot` 的 `resetBodyStyles` 属性 |
 
 两者默认均为 `true`。可在 provider 上单独关闭，或全局配置：
 
 ```tsx
-<HxContextProvider resetHtmlStyles={false} resetBodyStyles={false}>
+<HxRoot resetHtmlStyles={false} resetBodyStyles={false}>
   <App />
-</HxContextProvider>
+</HxRoot>
 ```
 
 ```ts
-configHxContext({ resetHtmlStyles: false, resetBodyStyles: false });
+configHxRoot({ resetHtmlStyles: false, resetBodyStyles: false });
 ```
 
 ---

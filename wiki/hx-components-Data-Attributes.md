@@ -44,17 +44,19 @@ Each component writes its own type marker on the root DOM element as `<div data-
 | `data-hx-alert`        | `HxAlert`                              | `<div data-hx-alert="">`          |
 | `data-hx-toast`        | `HxToast`                              | `<div data-hx-toast="">`          |
 | `data-hx-popup`        | `HxPopup`                              | `<div data-hx-popup="">`          |
-| `data-hx-with-check`   | `HxWithCheck` (HOC), `HxTextarea`      | `<div data-hx-with-check="">`     |
+| `data-hx-with-check`   | `HxWithCheck` (HOC), `HxTextarea`, `HxUpload` | `<div data-hx-with-check="">`     |
 
 ### Root / Portal / Theme / Language
 
 | Attribute             | Component                                           | Usage                                                                                                                     |
 |-----------------------|-----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| `data-hx-root`        | `HxContextProvider`                                 | `<div data-hx-root="">` — outermost app container                                                                         |
+| `data-hx-root`        | `HxRoot`                                            | `<div data-hx-root="">` — outermost app container                                                                         |
+| `data-hx-root-handle` | `HxRoot`                                            | `data-hx-root-handle="<id>"` — unique id of that root, used to scope a check dispatch to it                               |
 | `data-hx-portal-root` | `HxPopupProvider`, `HxOverlayPortalRoot`, `HxTooltipProvider`, `UploadItemGalleryPreview` | `<div data-hx-portal-root="">` — portal destination in `document.body`                                                    |
-| `data-hx-theme`       | `HxContextProvider`, `HxPopupProvider`, `HxOverlayPortalRoot`, `HxTooltipProvider`, `UploadItemGalleryPreview` | `el.setAttribute('data-hx-theme', value)` on `[data-hx-root]` and `[data-hx-portal-root]` — current theme code, available to consumer CSS selectors |
-| `data-hx-language`    | `HxContextProvider`, `HxPopupProvider`, `HxOverlayPortalRoot`, `HxTooltipProvider`, `UploadItemGalleryPreview` | `el.setAttribute('data-hx-language', value)` on `[data-hx-root]` and `[data-hx-portal-root]` — current language           |
-| `data-hx-reset-styles` | `HxContextProvider`                                | `el.setAttribute('data-hx-reset-styles', '')` on `<html>` and `<body>` — apply the global reset                           |
+| `data-hx-overlay-handle` | `HxOverlayPortalRoot`                           | `data-hx-overlay-handle="<id>"` — overlay instance id, used to scope a check dispatch to that overlay                     |
+| `data-hx-theme`       | `HxRoot`, `HxPopupProvider`, `HxOverlayPortalRoot`, `HxTooltipProvider`, `UploadItemGalleryPreview` | `el.setAttribute('data-hx-theme', value)` on `[data-hx-root]` and `[data-hx-portal-root]` — current theme code, available to consumer CSS selectors |
+| `data-hx-language`    | `HxRoot`, `HxPopupProvider`, `HxOverlayPortalRoot`, `HxTooltipProvider`, `UploadItemGalleryPreview` | `el.setAttribute('data-hx-language', value)` on `[data-hx-root]` and `[data-hx-portal-root]` — current language           |
+| `data-hx-reset-styles` | `HxRoot`                                | `el.setAttribute('data-hx-reset-styles', '')` on `<html>` and `<body>` — apply the global reset                           |
 | `data-hx-origin-pointer-events` | `BodyScrollLock`                              | set on `<body>` while a popup layer is open; saves the original `pointer-events` value before it is set to `none`         |
 | `data-hx-hierarchy-context` | `HxHierarchyProvider` (bound roots: tabs root, tab header, tab body, panel root, overlay portal root) | written by `bind()`; value is the registered context name, the element also carries the symbol-keyed context handle — see [Hooks](./hx-components-Hooks#usehxhierarchy) |
 

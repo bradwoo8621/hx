@@ -42,17 +42,19 @@
 | `data-hx-alert`        | `HxAlert`                              | `<div data-hx-alert="">`          |
 | `data-hx-toast`        | `HxToast`                              | `<div data-hx-toast="">`          |
 | `data-hx-popup`        | `HxPopup`                              | `<div data-hx-popup="">`          |
-| `data-hx-with-check`   | `HxWithCheck`（HOC）、`HxTextarea`        | `<div data-hx-with-check="">`     |
+| `data-hx-with-check`   | `HxWithCheck`（HOC）、`HxTextarea`、`HxUpload` | `<div data-hx-with-check="">`     |
 
 ### 根 / Portal / 主题 / 语言
 
 | 属性 | 组件 | 说明 |
 |------|------|------|
-| `data-hx-root`        | `HxContextProvider` | `<div data-hx-root="">` —— 最外层应用容器 |
+| `data-hx-root`        | `HxRoot` | `<div data-hx-root="">` —— 最外层应用容器 |
+| `data-hx-root-handle` | `HxRoot` | `data-hx-root-handle="<id>"` —— 该根节点的唯一 id，用于把手动派发限定到该根 |
 | `data-hx-portal-root` | `HxPopupProvider`、`HxOverlayPortalRoot`、`HxTooltipProvider`、`UploadItemGalleryPreview` | `<div data-hx-portal-root="">` —— 挂载到 `document.body` 的 portal 目标 |
-| `data-hx-theme`       | `HxContextProvider`、`HxPopupProvider`、`HxOverlayPortalRoot`、`HxTooltipProvider`、`UploadItemGalleryPreview` | 在 `[data-hx-root]` 与 `[data-hx-portal-root]` 上 `setAttribute('data-hx-theme', value)` —— 当前主题代码，可供使用方 CSS 选择器使用 |
+| `data-hx-overlay-handle` | `HxOverlayPortalRoot` | `data-hx-overlay-handle="<id>"` —— 遮罩层实例 id，用于把手动派发限定到该遮罩层 |
+| `data-hx-theme`       | `HxRoot`、`HxPopupProvider`、`HxOverlayPortalRoot`、`HxTooltipProvider`、`UploadItemGalleryPreview` | 在 `[data-hx-root]` 与 `[data-hx-portal-root]` 上 `setAttribute('data-hx-theme', value)` —— 当前主题代码，可供使用方 CSS 选择器使用 |
 | `data-hx-language`    | 同上 | 在 `[data-hx-root]` 与 `[data-hx-portal-root]` 上写入当前语言 |
-| `data-hx-reset-styles` | `HxContextProvider` | 在 `<html>` 与 `<body>` 上 `setAttribute('data-hx-reset-styles', '')` —— 应用全局重置 |
+| `data-hx-reset-styles` | `HxRoot` | 在 `<html>` 与 `<body>` 上 `setAttribute('data-hx-reset-styles', '')` —— 应用全局重置 |
 | `data-hx-origin-pointer-events` | `BodyScrollLock` | popup 层打开期间设置在 `<body>` 上；在把 `pointer-events` 置为 `none` 前保存原值 |
 | `data-hx-hierarchy-context` | `HxHierarchyProvider`（绑定的根：tabs 根、tab header、tab body、panel 根、overlay portal 根） | 由 `bind()` 写入；值为注册的上下文名，元素同时携带 Symbol 键的上下文句柄——见 [Hooks](./cn-hx-components-Hooks#usehxhierarchy) |
 

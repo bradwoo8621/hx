@@ -1,6 +1,6 @@
 # Tooltip
 
-一种附属物（非独立组件），任何接受公共 props 的组件都能通过共享的 `tooltip` prop 附加。支持 12 种放置位置、视口感知翻转与 RTL 镜像。由 `HxTooltipProvider` 渲染在 portal 中，`HxContextProvider` 已内置该 Provider。
+一种附属物（非独立组件），任何接受公共 props 的组件都能通过共享的 `tooltip` prop 附加。支持 12 种放置位置、视口感知翻转与 RTL 镜像。由 `HxTooltipProvider` 渲染在 portal 中，`HxRoot` 已内置该 Provider。
 
 ## 用法
 
@@ -34,7 +34,7 @@
 
 ## Context API
 
-需要完全掌控的组件可以使用工具提示上下文（由 `HxTooltipProvider` 提供，或嵌套在 `HxContextProvider` 内）。
+需要完全掌控的组件可以使用工具提示上下文（由 `HxTooltipProvider` 提供，或嵌套在 `HxRoot` 内）。
 
 ```tsx
 const TooltipDemo = () => {

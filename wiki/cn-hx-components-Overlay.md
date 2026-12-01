@@ -2,7 +2,7 @@
 
 基础遮罩层组件——基于 Portal 的模态框/抽屉/提示系统。内容通过 Portal 根节点渲染到 `document.body`，通常通过更高层组件（`HxAlert`、`HxToast`、`HxDialog`、`HxDrawer`）使用。
 
-遮罩层需要树中存在 `HxOverlayProvider`；`HxContextProvider` 已包含它。每个遮罩层都是**模板**：`id` 必填，在 `useHxOverlay().show(id, $model)` 调用前不渲染任何内容，同一个 id 可以重复打开，产生多个同时存在的实例。定位与滑入动画均使用逻辑属性，因此 RTL 方向下抽屉和提示会镜像到对侧边缘。
+遮罩层需要树中存在 `HxOverlayProvider`；`HxRoot` 已包含它。每个遮罩层都是**模板**：`id` 必填，在 `useHxOverlay().show(id, $model)` 调用前不渲染任何内容，同一个 id 可以重复打开，产生多个同时存在的实例。定位与滑入动画均使用逻辑属性，因此 RTL 方向下抽屉和提示会镜像到对侧边缘。
 
 ```tsx
 const overlay = useHxOverlay();

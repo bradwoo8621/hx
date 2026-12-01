@@ -57,16 +57,16 @@ import { HxLanguageProvider } from '@hx/components';
 </HxLanguageProvider>
 ```
 
-Provider 会自动从 `localStorage`（键名 `HX-LANGUAGE`）读取语言设置，回退到 `configHxContext().languageCode`（默认 `"en"`）。
+Provider 会自动从 `localStorage`（键名 `HX-LANGUAGE`）读取语言设置，回退到 `configHxRoot().languageCode`（默认 `"en"`）。
 
 ---
 
 ## 全局配置
 
 ```ts
-import { configHxContext } from '@hx/components';
+import { configHxRoot } from '@hx/components';
 
-configHxContext({
+configHxRoot({
   languageCode: 'zh-CN',  // 默认语言，无已保存偏好时使用
 });
 ```
@@ -334,7 +334,7 @@ HxLanguageContext.off(listener);
 
 1. 尝试精确语言代码（如 `"zh-CN"`）
 2. 尝试父语言（如 `"zh"`）
-3. 尝试默认语言（来自 `configHxContext`）
+3. 尝试默认语言（来自 `configHxRoot`）
 4. 返回键名本身作为显示值
 
 这意味着只需为实际支持的语言提供翻译。缺失的键名会显示其键名本身，便于识别。

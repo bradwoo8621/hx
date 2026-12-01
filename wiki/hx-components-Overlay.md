@@ -2,7 +2,7 @@
 
 Base overlay component — portal-based modal/drawer/toast system. Content renders into `document.body` via a portal root. Usually consumed through the higher-level components (`HxAlert`, `HxToast`, `HxDialog`, `HxDrawer`).
 
-Overlays require the `HxOverlayProvider` in the tree; `HxContextProvider` already includes it. Every overlay is a **template**: `id` is required, the component renders nothing until `useHxOverlay().show(id, $model)` is called, and the same id can be shown repeatedly to produce simultaneous instances. Positioning and slide-in animations use logical properties, so in RTL direction drawers and toasts mirror to the opposite edge.
+Overlays require the `HxOverlayProvider` in the tree; `HxRoot` already includes it. Every overlay is a **template**: `id` is required, the component renders nothing until `useHxOverlay().show(id, $model)` is called, and the same id can be shown repeatedly to produce simultaneous instances. Positioning and slide-in animations use logical properties, so in RTL direction drawers and toasts mirror to the opposite edge.
 
 ```tsx
 const overlay = useHxOverlay();

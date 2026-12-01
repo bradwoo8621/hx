@@ -91,8 +91,7 @@ Each component group exposes a `configHx*()` function. Defaults are read at rend
 
 ```ts
 import {
-  configHxCommon,
-  configHxContext,
+  configHxRoot,
   configHxCallout,
   configHxButton,
   configHxInput,
@@ -119,6 +118,7 @@ import {
   configHxUpload,
   configHxOverlay,
   configHxWithCheck,
+  configHxWithCheckContext,
   configHxActions,
   configHxButtonBar,
   configHxTooltip,
@@ -126,14 +126,14 @@ import {
 } from '@hx/components';
 ```
 
-For a single entry point, `HxSettings.setup(settings)` accepts an object keyed by group name (`common`, `context`, `overlay`, `tooltip`, `withCheck`, `withPopup`, …) and calls the matching `configHx*` functions.
+For a single entry point, `HxSettings.setup(settings)` accepts an object keyed by group name (`root`, `overlay`, `tooltip`, `withCheck`, `withCheckContext`, `withPopup`, …) and calls the matching `configHx*` functions.
 
-### Common Model Formats
+### Model Formats
 
-`configHxCommon()` sets global format patterns for model value display:
+`configHxRoot()` also sets global format patterns for model value display:
 
 ```ts
-configHxCommon({
+configHxRoot({
   datetimeValueFormat: 'y/m/dTh:n:s',  // default: year-month-day Thour:min:sec
   dateValueFormat: 'y/m/d',            // default: year-month-day
   timeValueFormat: 'h:n:s',            // default: hour:min:sec
@@ -146,16 +146,16 @@ configHxCommon({
 
 | Export | Purpose |
 |--------|---------|
-| `HxContextProvider` / `useHxContext` | App root; provides `$model` interposition support, theme, language, overlay, tooltip, hierarchy, the check registry `checks`, and the global reset flags |
+| `HxRoot` / `useHxContext` | App root; provides `$model` interposition support, theme, language, overlay, tooltip, hierarchy, the check registry `checks`, and the global reset flags; renders `data-hx-root` with a unique `data-hx-root-handle` |
 | `HxThemeProvider` / `useHxTheme` | Theme control: `initialize`, `switchTo`, `light`, `dark`, `system`, `clear`, `current`, `currentForDOM`. Switching writes `data-hx-theme` on the root/portal nodes and does not re-render children |
 | `HxLanguageProvider` / `useHxLanguage` | Language control (see [I18n](./hx-components-I18n)) |
 | `HxOverlayProvider` / `useHxOverlay` | `show(id, $model, callback)` for overlay templates (see [Overlay](./hx-components-Overlay)) |
 | `HxOverlayTemplateProvider` / `useHxOverlayTemplate` | Per-template instance registration and hide completion |
-| `HxOverlayInstanceProvider` / `useHxOverlayInstance` | Per-instance `hide`; from any context via `findClosestHxOverlayInstance(useHxContext())` |
+| `HxOverlayInstanceProvider` / `useHxOverlayInstance` | Per-instance `getHandle()` and `hide`; from any context via `findClosestHxOverlayInstance(useHxContext())` |
 | `HxHierarchyProvider` | Wraps a component context into the ancestor chain (mirrors the React tree); with `useHxHierarchy` / `useHxHierarchyBound` and the DOM finders (see [Hooks](./hx-components-Hooks#usehxhierarchy)) |
 | `HxTooltipProvider` / `useHxTooltip` | Tooltip portal and lifecycle (see [Tooltip](./hx-tooltip)) |
 
-`HxContextProvider` already nests the theme, language, overlay, and tooltip providers; render the individual providers only when building outside it.
+`HxRoot` already nests the theme, language, overlay, and tooltip providers; render the individual providers only when building outside it.
 
 ## Tooltip (Accessory)
 
@@ -201,19 +201,19 @@ Resetting `html` and `body` is driven by the `data-hx-reset-styles` attribute:
 
 | Element | Attribute | Toggled by |
 |---------|-----------|------------|
-| `<html>` | `data-hx-reset-styles` | `HxContextProvider` prop `resetHtmlStyles` |
-| `<body>` | `data-hx-reset-styles` | `HxContextProvider` prop `resetBodyStyles` |
+| `<html>` | `data-hx-reset-styles` | `HxRoot` prop `resetHtmlStyles` |
+| `<body>` | `data-hx-reset-styles` | `HxRoot` prop `resetBodyStyles` |
 
 Both default to `true`. Opt out per provider or globally:
 
 ```tsx
-<HxContextProvider resetHtmlStyles={false} resetBodyStyles={false}>
+<HxRoot resetHtmlStyles={false} resetBodyStyles={false}>
   <App />
-</HxContextProvider>
+</HxRoot>
 ```
 
 ```ts
-configHxContext({ resetHtmlStyles: false, resetBodyStyles: false });
+configHxRoot({ resetHtmlStyles: false, resetBodyStyles: false });
 ```
 
 ---

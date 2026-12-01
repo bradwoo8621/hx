@@ -55,9 +55,9 @@ type MonitorCheckFunc<T> = (
   event: ValueChangedEvent,        // the change event that triggered validation, or the manual one
   model: HxObject<T>,              // the reactive model
   context: HxContext               // component context
-) => CheckResult;
+) => HxCheckResult;
 
-type CheckResult =
+type HxCheckResult =
   | undefined                      // pass — no error
   | string                         // error message (shown in red)
   | { level: 'warn' | 'error'; message: ReactNode };  // message with level
@@ -133,25 +133,25 @@ When `true`, the message DOM element always exists (with empty text when no erro
 
 ### Manual check
 
-Every validated component registers its rule with the provider, so one call runs all of them, for example on submit. `useHxContext().checks.check(callback, scopes?)` runs the registered rules and updates their messages. When a rule returned a message, it calls `callback(true, errors)` in the next animation frame, so that the messages are already rendered. Otherwise it calls `callback(false)` right away.
+Every validated component registers its rule with the provider, so one call runs all of them, for example on submit. `useHxContext().checks.check(callback, options?)` runs the registered rules and updates their messages. The callback receives one object: when a rule returned a message it calls `callback({ hasError: true, errors })` once the messages are rendered; otherwise it calls `callback({ hasError: false })` right away. `options` accepts `scopes` (same forms as `$check.scopes`), plus `autofocus` and `ignoreWarn`, whose defaults come from `configHxWithCheckContext`.
 
 - `hasError` is `true` when at least one rule returned a message. A `warn` level counts.
-- `errors` lists the results in the order the rules ran, each `{ error, el }`: the `CheckResultWithLevel` and the element of its message.
+- `errors` lists the results in the order the rules ran, each `{ error, context, el }`: the `HxCheckResultWithLevel`, the context of the component that raised it, and the element of its message.
 - `el` only assists scrolling to or focusing the message. It is the message element once that element is rendered, and it is absent when the rule renders no message.
-- `scopes` selects the rules to run. A rule with `scopes` runs only for a dispatch that names one of them. A rule with `AnyCheckScope` in its `scopes`, or without `scopes`, runs on every dispatch. A dispatch without `scopes`, or with `AnyCheckScope` in its array, runs every rule.
+- `scopes` selects the rules to run. A rule with `scopes` runs only for a dispatch that names one of them. A rule with `HxAnyCheckScope` in its `scopes`, or without `scopes`, runs on every dispatch. A dispatch without `scopes`, or with `HxAnyCheckScope` in its array, runs every rule.
 
 ```tsx
 const context = useHxContext();
 
 // run every rule, save when none of them returned a message
 const onSave = () => {
-  context.checks.check(hasError => {
+  context.checks.check(({ hasError }) => {
     if (!hasError) save();
   });
 };
 
 // run the rules of the "save" scope, and every rule that runs on every dispatch
-context.checks.check(onChecked, 'save');
+context.checks.check(onChecked, { scopes: 'save' });
 ```
 
 ```tsx
@@ -159,7 +159,7 @@ context.checks.check(onChecked, 'save');
 $check={{ scopes: ['save'], handle: (event, model) => model.agreed ? undefined : 'Confirm the terms' }}
 ```
 
-The rule receives a change event whose `pathToParent` is `ManualCheckField`, because no value changed.
+The rule receives a change event whose `pathToParent` is `HxManualCheckField`, because no value changed.
 
 ---
 
@@ -233,6 +233,8 @@ When `$supplyOn` is provided, any `DynamicCheck` that omits `on` will use this a
 ## Global Config
 
 ```ts
-import { configHxWithCheck } from '@hx/components';
+import { configHxWithCheck, configHxWithCheckContext } from '@hx/components';
 configHxWithCheck({ alwaysKeepMessageDOM: false });
+// defaults used by the manual dispatch
+configHxWithCheckContext({ autoFocusFirst: true, ignoreWarn: false });
 ```

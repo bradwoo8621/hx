@@ -57,16 +57,16 @@ import { HxLanguageProvider } from '@hx/components';
 </HxLanguageProvider>
 ```
 
-The provider automatically initializes the language from `localStorage` (key `HX-LANGUAGE`), falling back to `configHxContext().languageCode` (default `"en"`).
+The provider automatically initializes the language from `localStorage` (key `HX-LANGUAGE`), falling back to `configHxRoot().languageCode` (default `"en"`).
 
 ---
 
 ## Global Config
 
 ```ts
-import { configHxContext } from '@hx/components';
+import { configHxRoot } from '@hx/components';
 
-configHxContext({
+configHxRoot({
   languageCode: 'zh-CN',  // default language, used when no saved preference
 });
 ```
@@ -334,7 +334,7 @@ When a translation key is not found in the current language pack, the system aut
 
 1. Try the exact language code (e.g., `"zh-CN"`)
 2. Try the parent language (e.g., `"zh"`)
-3. Try the default language (from `configHxContext`)
+3. Try the default language (from `configHxRoot`)
 4. Return the key itself as the display value
 
 This means you only need to provide translations for languages you actively support. Missing keys will show their key names as a visible indicator.
