@@ -11,7 +11,7 @@ import {HxTooltip} from './tooltip';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 interface HxTooltipPortalState extends Partial<HxTooltipShowOptions<any>> {
-	handle?: HxTooltipInstanceHandle;
+	$tooltipHandle?: HxTooltipInstanceHandle;
 }
 
 export const HxTooltipPortal = () => {
@@ -23,23 +23,23 @@ export const HxTooltipPortal = () => {
 	useEffect(() => {
 		const onShow = <T extends object>(options: HxTooltipShowOptions<T>, callback: (handle: HxTooltipInstanceHandle) => void) => {
 			let handle = createIdAZ09({prefix: 'tooltip'});
-			while (handle === ref.current.handle) {
+			while (handle === ref.current.$tooltipHandle) {
 				handle = createIdAZ09({prefix: 'tooltip'});
 			}
-			ref.current = {handle};
+			ref.current = {$tooltipHandle: handle};
 			context.forceUpdate();
 			delay('tooltip', () => {
 				// check target element still there
 				const targetEl = options.targetEl;
 				if (targetEl.isConnected && targetEl.offsetWidth > 0 && targetEl.offsetHeight > 0) {
-					ref.current = {handle, ...options};
+					ref.current = {$tooltipHandle: handle, ...options};
 					context.forceUpdate();
 				}
 			}, options.props.showDelay == null ? (void 0) : Math.max(100, options.props.showDelay));
 			callback(handle);
 		};
 		const onHide = (handle: HxTooltipInstanceHandle) => {
-			if (handle === ref.current.handle) {
+			if (handle === ref.current.$tooltipHandle) {
 				// clear
 				clear('tooltip');
 				ref.current = {};
@@ -57,7 +57,7 @@ export const HxTooltipPortal = () => {
 	}, [context, tooltipContext, delay, clear]);
 
 	// eslint-disable-next-line react-hooks/refs
-	if (ref.current.handle == null || ref.current.props == null) {
+	if (ref.current.$tooltipHandle == null || ref.current.props == null) {
 		return (void 0);
 	}
 	const targetEl = ref.current.targetEl;

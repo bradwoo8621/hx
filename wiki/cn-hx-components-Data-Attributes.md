@@ -439,7 +439,7 @@
 | `data-hx-tooltip` | `HxTooltip` | 根标识 |
 | `data-hx-tooltip-content` | `HxTooltip` | 内容元素 |
 | `data-hx-tooltip-arrow` | `HxTooltip` | 箭头元素 |
-| `data-hx-tooltip-handle` | `HxTooltip` | 实例 handle id |
+| `data-hx-tooltip-handle` | `HxTooltip` | 实例 handle id，写在 tooltip 的 `[data-hx-portal-root]` 上 |
 | `data-hx-tooltip-position` | `HxTooltip` | 解析后的位置 |
 | `data-hx-tooltip-status` | `HxTooltip` | `prepare` / `ready` / `located` / `hidden` |
 | `data-hx-tooltip-trigger-rtl` | `HxTooltip` | 触发元素为 RTL 方向 |

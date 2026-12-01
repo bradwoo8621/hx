@@ -444,7 +444,7 @@ The callout colour has no attribute of its own — `kind` resolves to a palette 
 | `data-hx-tooltip` | `HxTooltip` | root marker |
 | `data-hx-tooltip-content` | `HxTooltip` | content element |
 | `data-hx-tooltip-arrow` | `HxTooltip` | arrow element |
-| `data-hx-tooltip-handle` | `HxTooltip` | instance handle id |
+| `data-hx-tooltip-handle` | `HxTooltip` | instance handle id, written on the tooltip `[data-hx-portal-root]` |
 | `data-hx-tooltip-position` | `HxTooltip` | resolved position |
 | `data-hx-tooltip-status` | `HxTooltip` | `prepare` / `ready` / `located` / `hidden` |
 | `data-hx-tooltip-trigger-rtl` | `HxTooltip` | trigger direction is RTL |

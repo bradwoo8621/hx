@@ -7,7 +7,7 @@ import {type HxTooltipShowOptions, useHxTooltip} from './context';
 import {HxTooltipDefaults} from './defaults';
 
 interface HxTooltipState {
-	handle: HxTooltipInstanceHandle;
+	$tooltipHandle: HxTooltipInstanceHandle;
 	initialized: boolean;
 }
 
@@ -18,9 +18,11 @@ interface HxTooltipStatusRef {
 	left: number;
 }
 
-export const HxTooltip = <T extends object>(props: HxTooltipShowOptions<T> & { handle: HxTooltipInstanceHandle }) => {
+export const HxTooltip = <T extends object>(props: HxTooltipShowOptions<T> & {
+	$tooltipHandle: HxTooltipInstanceHandle
+}) => {
 	const {
-		handle, props: {
+		$tooltipHandle, props: {
 			content, position = 'top',
 			zIndex = HxTooltipDefaults.zIndex,
 			hideDelay = HxTooltipDefaults.hideDelay
@@ -29,17 +31,17 @@ export const HxTooltip = <T extends object>(props: HxTooltipShowOptions<T> & { h
 
 	const context = useHxContext();
 	const tooltipContext = useHxTooltip();
-	const [state, setState] = useState<HxTooltipState>({handle, initialized: false});
+	const [state, setState] = useState<HxTooltipState>({$tooltipHandle, initialized: false});
 	const rootRef = useRef<HTMLDivElement>(null);
 	const tooltipRef = useRef<HTMLDivElement>(null);
 	const statusRef = useRef<HxTooltipStatusRef>({status: 'none', position, top: -9999, left: -9999});
 
 	useEffect(() => {
-		if (state.handle !== handle) {
+		if (state.$tooltipHandle !== $tooltipHandle) {
 			statusRef.current = {status: 'none', position: statusRef.current.position, top: -9999, left: -9999};
-			setState({handle, initialized: false});
+			setState({$tooltipHandle, initialized: false});
 		}
-	}, [handle, position, state.handle]);
+	}, [$tooltipHandle, position, state.$tooltipHandle]);
 	useEffect(() => {
 		if (!state.initialized) {
 			// change initialized to true, to trigger the first round rendering (invisible), for computing the size and position
@@ -289,15 +291,15 @@ export const HxTooltip = <T extends object>(props: HxTooltipShowOptions<T> & { h
 						dom?.style.setProperty('--hx-tooltip-top', `-9999px`);
 						dom?.style.setProperty('--hx-tooltip-left', `-9999px`);
 						dom?.setAttribute('data-hx-tooltip-status', 'hidden');
-						tooltipContext.hide(handle);
+						tooltipContext.hide($tooltipHandle);
 					}, hideDelay);
 				});
 
 				// any scroll or resize, hide the tooltip
 				const uninstall = DOMUtils.handleScrollResizeOfAncestors(targetEl, () => {
-					tooltipContext.hide(handle);
+					tooltipContext.hide($tooltipHandle);
 				}, () => {
-					tooltipContext.hide(handle);
+					tooltipContext.hide($tooltipHandle);
 				});
 
 				return () => {
@@ -346,12 +348,12 @@ export const HxTooltip = <T extends object>(props: HxTooltipShowOptions<T> & { h
 		'--hx-tooltip-min-trigger-size': `${HxTooltipDefaults.minTriggerSize}px`
 	};
 
-	return <div data-hx-portal-root=""
+	return <div data-hx-portal-root="" data-hx-tooltip-handle={$tooltipHandle}
 	            data-hx-theme={context.theme.currentForDOM()}
 	            data-hx-language={context.language.current()}
 	            style={{zIndex}}
 	            ref={rootRef}>
-		<div data-hx-tooltip="" data-hx-tooltip-handle={handle}
+		<div data-hx-tooltip=""
 		     data-hx-tooltip-status={statusRef.current.status} data-hx-tooltip-position={statusRef.current.position}
 		     style={style}
 		     ref={tooltipRef}>
