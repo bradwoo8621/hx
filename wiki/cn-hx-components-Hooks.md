@@ -174,11 +174,12 @@ hierarchy?.ancestors();                               // 全部 React 树祖先,
 `useHxHierarchyBound(ref)` 把最近的 hierarchy 上下文绑定到 DOM 元素上,随元素生命周期存续;元素携带 `data-hx-hierarchy-context`(值为注册名)和一个 Symbol 键的句柄。纯 DOM 代码也能拿到同样的信息:
 
 ```ts
-import { closestBoundHxComponentContext, allHxComponentContexts } from '@hx/components';
+import { closestComponentContextOf, componentContexts, componentContextsAndNames } from '@hx/components';
 
 // 转型为你期望的结构化上下文类型
-const panel = closestBoundHxComponentContext(el, 'HxPanelContext') as PanelContextLike | undefined;
-allHxComponentContexts(el);   // 全部 DOM 绑定祖先上下文,由内向外
+const panel = closestComponentContextOf(el, 'HxPanelContext') as PanelContextLike | undefined;
+componentContexts(el);          // 全部 DOM 绑定祖先上下文,由内向外
+componentContextsAndNames(el);  // 同样的列表,每项为 { name, context }
 ```
 
 DOM 遍历只收集 DOM 绑定的祖先;超出部分的 React 树祖先通过每个条目的 `closest()` / `ancestors()` 到达。

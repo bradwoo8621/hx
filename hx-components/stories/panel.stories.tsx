@@ -2,7 +2,7 @@ import {ERO} from '@hx/data';
 import type {Meta, StoryObj} from '@storybook/react-vite';
 // @ts-expect-error import React
 import React, {useRef} from 'react';
-import {findBoundHierarchyContext, findClosestHxPanel, type HxContext, HxInput, HxLabel, HxPanel} from '../src';
+import {hierarchyContextOf, findClosestHxPanel, type HxContext, HxInput, HxLabel, HxPanel} from '../src';
 
 const meta: Meta<typeof HxPanel> = {
 	title: 'Components/Layout/Panel',
@@ -251,7 +251,7 @@ export const HierarchyContext: Story = {
 		const onClick = (_1, _2, context: HxContext) => {
 			const panelContext = findClosestHxPanel(context);
 			console.log(panelContext);
-			console.log(findBoundHierarchyContext(ref.current));
+			console.log(hierarchyContextOf(ref.current));
 			findClosestHxPanel(context)?.collapse();
 		};
 		return <HxPanel title="Basic Panel" collapsible={true} style={{width: '600px'}} ref={ref}>

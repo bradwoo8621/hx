@@ -4,11 +4,11 @@ import {type ReactNode, useRef} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 import {
 	AbstractHxReactContext,
-	allHierarchyContexts,
-	allHxComponentContexts,
-	closestBoundHxComponentContext,
-	findBoundHxComponentContext,
-	findBoundHierarchyContext,
+	hierarchyContexts,
+	componentContexts,
+	closestComponentContextOf,
+	componentContextOf,
+	hierarchyContextOf,
 	HxDialog,
 	HxHierarchyProvider,
 	HxPanel,
@@ -95,19 +95,19 @@ describe('HxHierarchy', () => {
 		);
 		const el = queryByDataAttr(container, 'data-hx-bound')!;
 		expect(el.getAttribute('data-hx-hierarchy-context')).toBe('test-context');
-		expect(findBoundHierarchyContext(el)).toBeTruthy();
-		expect(findBoundHxComponentContext<TestContext>(el)).toBe(testContext);
+		expect(hierarchyContextOf(el)).toBeTruthy();
+		expect(componentContextOf<TestContext>(el)).toBe(testContext);
 
 		unmount();
 		expect(el.hasAttribute('data-hx-hierarchy-context')).toBe(false);
-		expect(findBoundHierarchyContext(el)).toBeUndefined();
+		expect(hierarchyContextOf(el)).toBeUndefined();
 	});
 
 	it('does nothing when there is no hierarchy provider above', () => {
 		const {container} = render(<BoundDiv/>);
 		const el = queryByDataAttr(container, 'data-hx-bound')!;
 		expect(el.hasAttribute('data-hx-hierarchy-context')).toBe(false);
-		expect(findBoundHierarchyContext(el)).toBeUndefined();
+		expect(hierarchyContextOf(el)).toBeUndefined();
 	});
 
 	it('collects nested bound ancestors innermost first', () => {
@@ -126,27 +126,27 @@ describe('HxHierarchy', () => {
 		);
 		const target = queryByDataAttr(container, 'data-hx-target')!;
 
-		const hierarchies = allHierarchyContexts(target);
+		const hierarchies = hierarchyContexts(target);
 		expect(hierarchies).toHaveLength(2);
 		expect(hierarchies[0]!.name()).toBe('inner-context');
 		expect(hierarchies[1]!.name()).toBe('outer-context');
 
-		const contexts = allHxComponentContexts(target) as Array<TestContext>;
+		const contexts = componentContexts(target) as Array<TestContext>;
 		expect(contexts).toEqual([inner, outer]);
 
 		// one-step DOM lookup by registered name
-		expect(closestBoundHxComponentContext<TestContext>(target, 'inner-context')).toBe(inner);
-		expect(closestBoundHxComponentContext<TestContext>(target, 'outer-context')).toBe(outer);
-		expect(closestBoundHxComponentContext<TestContext>(target, 'unknown-context')).toBeUndefined();
+		expect(closestComponentContextOf<TestContext>(target, 'inner-context')).toBe(inner);
+		expect(closestComponentContextOf<TestContext>(target, 'outer-context')).toBe(outer);
+		expect(closestComponentContextOf<TestContext>(target, 'unknown-context')).toBeUndefined();
 
 		// starting from the bound inner root itself: self is included, outer is still found
 		const innerRoot = container.querySelector<HTMLElement>('[data-hx-bound="inner"]')!;
-		expect(allHierarchyContexts(innerRoot).map(h => h.name()))
+		expect(hierarchyContexts(innerRoot).map(h => h.name()))
 			.toEqual(['inner-context', 'outer-context']);
 
 		// an unbound element collects nothing
 		const outerRoot = container.querySelector<HTMLElement>('[data-hx-bound="outer"]')!;
-		expect(allHierarchyContexts(outerRoot.parentElement)).toEqual([]);
+		expect(hierarchyContexts(outerRoot.parentElement)).toEqual([]);
 	});
 });
 
@@ -162,9 +162,9 @@ describe('HxHierarchy integration', () => {
 		);
 		const target = queryByDataAttr(container, 'data-hx-target')!;
 		// HxDOMRoot binds the root context too, so it is collected after the two panels
-		expect(allHierarchyContexts(target).map(h => h.name()))
+		expect(hierarchyContexts(target).map(h => h.name()))
 			.toEqual(['HxPanelContext', 'HxPanelContext', 'HxRootContext']);
-		const contexts = allHxComponentContexts(target) as Array<PanelContextLike>;
+		const contexts = componentContexts(target) as Array<PanelContextLike>;
 		expect(contexts).toHaveLength(3);
 
 		// document order: the outer header renders before the inner one
@@ -173,7 +173,7 @@ describe('HxHierarchy integration', () => {
 
 		// closest by name resolves to the inner panel: the inner button fires its listener
 		// (had it resolved to the outer context, the click below would fire nothing)
-		const innerPanel = closestBoundHxComponentContext<PanelContextLike>(target, 'HxPanelContext')!;
+		const innerPanel = closestComponentContextOf<PanelContextLike>(target, 'HxPanelContext')!;
 		innerPanel.onCollapse(collapseSpy);
 		fireEvent.click(buttons[1]!);
 		expect(collapseSpy).toHaveBeenCalledTimes(1);
@@ -208,7 +208,7 @@ describe('HxHierarchy integration', () => {
 
 		// the DOM chain only reaches the bound portal root: the instance context, not the panel
 		const overlayEl = document.querySelector<HTMLElement>('[data-hx-overlay]')!;
-		const names = allHierarchyContexts(overlayEl).map(h => h.name());
+		const names = hierarchyContexts(overlayEl).map(h => h.name());
 		expect(names[0]).toBe('HxOverlayInstanceContext');
 		expect(names).not.toContain('HxPanelContext');
 	});

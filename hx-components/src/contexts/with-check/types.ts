@@ -1,5 +1,6 @@
 import type {RefObject} from 'react';
 import type {HxCheckResultWithLevel, HxCheckScope} from '../../types';
+import type {HxReactContext} from '../../utils';
 import type {HxContext} from '../context';
 
 export interface HxWCChecksError {
@@ -77,3 +78,19 @@ export type HxWCCCheckInvokeCallbackFunc = (result?: HxWCCCheckInvokeResult) => 
  * function to invoke the component check, and will call callback function once the check accomplished.
  */
 export type HxWCCCheckInvokeFunc = (callback: HxWCCCheckInvokeCallbackFunc) => void;
+
+export interface HxWithCheckSupportContext extends HxReactContext {
+	/**
+	 * Hook to adjust the collected contexts before they are unfolded; typically a no-op.
+	 *
+	 * Some contexts need special handling: a tab body context, for example, must compare the
+	 * tab contexts and drop the conflicting ones instead of simply keeping the first tab.
+	 */
+	$beforeUnfold(contexts: Array<HxReactContext>): Array<HxReactContext>;
+	/**
+	 * unfold for display child element to view port, normally changing display state
+	 *
+	 * e.g. expand panel body, active tab, etc.
+	 */
+	$unfold(): void;
+}

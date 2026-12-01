@@ -1,11 +1,17 @@
 // @ts-expect-error import React
 import React, {type MutableRefObject, type ReactNode, useContext, useEffect, useRef, useState} from 'react';
-import {type HxContext, HxHierarchyProvider} from '../../contexts';
+import {type HxContext, HxHierarchyProvider, type HxWithCheckSupportContext} from '../../contexts';
 import {AbstractHxReactContext, createHxReactContext, type HxReactContext} from '../../utils';
 import {type HxTabsContext, useHxTabs} from './tabs-provider';
 import type {HxTab} from './types';
 
-export interface HxTabBodyContext extends HxReactContext {
+export interface HxTabBodyContext extends HxWithCheckSupportContext {
+	/** get tab index */
+	tabIndex(): number;
+
+	/** get tab mark */
+	tabMark(): string | undefined;
+
 	/**
 	 * Check if this tab is currently active
 	 * @param callback - Callback that receives a boolean indicating if the tab is active
@@ -42,6 +48,18 @@ class HxTabBodyContextImpl extends AbstractHxReactContext implements HxTabBodyCo
 		super();
 		this.tabsContext = tabsContext;
 		this.markAndIndexRef = markAndIndexRef;
+	}
+
+	protected tabs(): HxTabsContext {
+		return this.tabsContext;
+	}
+
+	tabIndex(): number {
+		return this.markAndIndexRef.current.index;
+	}
+
+	tabMark(): string | undefined {
+		return this.markAndIndexRef.current.mark;
 	}
 
 	/** @inheritdoc */
@@ -81,6 +99,36 @@ class HxTabBodyContextImpl extends AbstractHxReactContext implements HxTabBodyCo
 		} else {
 			this.tabsContext.active(markOrIndex);
 		}
+	}
+
+	/** @inheritdoc */
+	$beforeUnfold(contexts: Array<HxReactContext>): Array<HxReactContext> {
+		const {kept, firstIndex, other} = contexts.reduce((rst, context, index) => {
+			if (context === this || (context instanceof HxTabBodyContextImpl && context.tabsContext === this.tabsContext)) {
+				if (rst.kept == null) {
+					rst.kept = context as HxTabBodyContext;
+					rst.firstIndex = index;
+				} else if ((context as HxTabBodyContext).tabIndex() < rst.kept.tabIndex()) {
+					rst.kept = context as HxTabBodyContext;
+				}
+			} else {
+				rst.other.push(context);
+			}
+			return rst;
+		}, {kept: (void 0), firstIndex: -1, other: []} as {
+			kept?: HxTabBodyContext; firstIndex: number; other: Array<HxReactContext>
+		});
+		if (kept != null) {
+			other.splice(firstIndex!, 0, kept);
+			return other;
+		} else {
+			return contexts;
+		}
+	}
+
+	/** @inheritdoc */
+	$unfold(): void {
+		this.active({markOrIndex: this.markAndIndexRef.current.index});
 	}
 }
 

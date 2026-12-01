@@ -1,9 +1,9 @@
 // @ts-expect-error import React
 import React, {type ReactNode, useContext, useState} from 'react';
-import {type HxContext, HxHierarchyProvider} from '../../contexts';
+import {type HxContext, HxHierarchyProvider, type HxWithCheckSupportContext} from '../../contexts';
 import {AbstractHxReactContext, createHxReactContext, type HxReactContext} from '../../utils';
 
-export interface HxPanelContext extends HxReactContext {
+export interface HxPanelContext extends HxWithCheckSupportContext {
 	/**
 	 * Ask the panel for its current collapsed state
 	 * @param callback - Callback that receives the collapsed state, invoked synchronously
@@ -103,6 +103,20 @@ class HxPanelContextImpl extends AbstractHxReactContext implements HxPanelContex
 	/** @inheritdoc */
 	offExpand(listener: () => void): void {
 		this.off('expand', listener);
+	}
+
+	/** @inheritdoc */
+	$beforeUnfold(contexts: Array<HxReactContext>): Array<HxReactContext> {
+		return contexts;
+	}
+
+	/** @inheritdoc */
+	$unfold(): void {
+		this.checkCollapsed((collapsed) => {
+			if (collapsed) {
+				this.expand();
+			}
+		});
 	}
 }
 

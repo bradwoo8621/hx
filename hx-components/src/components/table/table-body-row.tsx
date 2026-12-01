@@ -111,7 +111,7 @@ export const HxTableBodyRow = (props: HxTableBodyRowProps) => {
 					<HxTableBodyAssistEmptyCell rowData={rowData} groupCell={groupCell} domAttrs={attrs}/>
 				</HxTableBodyCellProvider>;
 			} else {
-				return <HxTableBodyCellProvider key={cellIndex}>
+				return <HxTableBodyCellProvider nestedCell={nestedCell} key={cellIndex}>
 					<HxTableBodyStdCell rowData={rowData} cell={cell}
 					                    groupCell={groupCell} fullLineGroupCell={fullLineGroupCell}
 					                    nestedCell={nestedCell}

@@ -149,7 +149,11 @@ class HxWithCheckContextImpl extends AbstractHxReactContext implements HxWithChe
 				});
 				if (options?.autofocus ?? HxWithCheckContextDefaults.autoFocusFirst) {
 					// focus the first error, and scroll to viewport
-					autofocus(computedErrors, {ignoreWarn});
+					try {
+						autofocus(computedErrors, {ignoreWarn});
+					} catch (e) {
+						HxConsole.warn('Unexpectedly error occurred on autofocus.', e);
+					}
 				}
 				callbackInvoked = true;
 				callback({hasError: true, errors: computedErrors});

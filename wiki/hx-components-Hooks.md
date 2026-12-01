@@ -194,11 +194,12 @@ hierarchy?.ancestors();                               // all React-tree ancestor
 `useHxHierarchyBound(ref)` binds the nearest hierarchy context to a DOM element for the element's lifetime; the element carries `data-hx-hierarchy-context` with the registered name and a symbol-keyed handle. From plain DOM code the same information is reachable without React:
 
 ```ts
-import { closestBoundHxComponentContext, allHxComponentContexts } from '@hx/components';
+import { closestComponentContextOf, componentContexts, componentContextsAndNames } from '@hx/components';
 
 // cast to the structural context type you expect
-const panel = closestBoundHxComponentContext(el, 'HxPanelContext') as PanelContextLike | undefined;
-allHxComponentContexts(el);   // every DOM-bound ancestor context, innermost first
+const panel = closestComponentContextOf(el, 'HxPanelContext') as PanelContextLike | undefined;
+componentContexts(el);          // every DOM-bound ancestor context, innermost first
+componentContextsAndNames(el);  // the same list as { name, context } pairs
 ```
 
 The DOM walk collects only DOM-bound ancestors; React-tree ancestors beyond them are reachable from each entry through `closest()` / `ancestors()`.

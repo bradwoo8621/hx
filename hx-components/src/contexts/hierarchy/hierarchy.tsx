@@ -181,7 +181,7 @@ export const useHxHierarchyBound = (ref: RefObject<HTMLElement | null | undefine
  * @returns The bound hierarchy context, or undefined when the element carries none
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export const findBoundHierarchyContext = (el?: HTMLElement | null): HxHierarchyContext | undefined => {
+export const hierarchyContextOf = (el?: HTMLElement | null): HxHierarchyContext | undefined => {
 	if (el == null) {
 		return (void 0);
 	} else {
@@ -197,7 +197,7 @@ export const findBoundHierarchyContext = (el?: HTMLElement | null): HxHierarchyC
  * @returns The bound component context, or undefined when the element carries none
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export const findBoundHxComponentContext = <R extends HxReactContext>(el?: HTMLElement | null): R | undefined => {
+export const componentContextOf = <R extends HxReactContext>(el?: HTMLElement | null): R | undefined => {
 	if (el == null) {
 		return (void 0);
 	} else {
@@ -215,7 +215,7 @@ export const findBoundHxComponentContext = <R extends HxReactContext>(el?: HTMLE
  * @returns The matching component context, or undefined when no ancestor carries the name
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export const closestBoundHxComponentContext = <R extends HxReactContext>(el: HTMLElement | null | undefined, name: string): R | undefined => {
+export const closestComponentContextOf = <R extends HxReactContext>(el: HTMLElement | null | undefined, name: string): R | undefined => {
 	const node = el?.closest(`[data-hx-hierarchy-context="${name}"]`);
 	// @ts-expect-error ignore check
 	return node?.[HxHierarchyContextDOMKey]?.current() ?? (void 0);
@@ -229,13 +229,13 @@ export const closestBoundHxComponentContext = <R extends HxReactContext>(el: HTM
  * @returns Bound hierarchy contexts, innermost first; empty when none is bound
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export const allHierarchyContexts = (el?: HTMLElement | null): Array<HxHierarchyContext> => {
+export const hierarchyContexts = (el?: HTMLElement | null): Array<HxHierarchyContext> => {
 	if (el == null) {
 		return [];
 	} else {
 		const contexts: Array<HxHierarchyContext> = [];
 		while (true) {
-			const context = findBoundHierarchyContext(el);
+			const context = hierarchyContextOf(el);
 			if (context != null) {
 				contexts.push(context);
 			}
@@ -250,11 +250,29 @@ export const allHierarchyContexts = (el?: HTMLElement | null): Array<HxHierarchy
 
 /**
  * Collect every component context bound on the DOM ancestors of the element,
- * innermost first — the `current()` values of {@link allHierarchyContexts}
+ * innermost first — the `current()` values of {@link hierarchyContexts}
  * @param el - Element to start from (itself included)
  * @returns Bound component contexts, innermost first; empty when none is bound
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export const allHxComponentContexts = (el?: HTMLElement | null): Array<HxReactContext> => {
-	return allHierarchyContexts(el).map(c => c.current());
+export const componentContexts = (el?: HTMLElement | null): Array<HxReactContext> => {
+	return hierarchyContexts(el).map(c => c.current());
+};
+
+export interface HxComponentContextAndName {
+	name: string;
+	context: HxReactContext;
+}
+
+/**
+ * Collect every component context bound on the DOM ancestors of the element,
+ * innermost first — the `current()` values of {@link hierarchyContexts}
+ * @param el - Element to start from (itself included)
+ * @returns Bound component contexts and names, innermost first; empty when none is bound
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export const componentContextsAndNames = (el?: HTMLElement | null): Array<HxComponentContextAndName> => {
+	return hierarchyContexts(el).map(c => {
+		return {name: c.name(), context: c.current()};
+	});
 };

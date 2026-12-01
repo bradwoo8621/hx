@@ -1,6 +1,6 @@
 // @ts-expect-error import React
-import React, {type ReactNode, useContext, useState} from 'react';
-import {type HxContext, HxHierarchyProvider} from '../../contexts';
+import React, {type MutableRefObject, type ReactNode, useContext, useRef, useState} from 'react';
+import {type HxContext, HxHierarchyProvider, type HxWithCheckSupportContext} from '../../contexts';
 import {AbstractHxReactContext, createHxReactContext, type HxReactContext} from '../../utils';
 import {type HxTableBodyRowContext, useHxTableBodyRow} from './table-body-row-provider';
 
@@ -9,7 +9,9 @@ import {type HxTableBodyRowContext, useHxTableBodyRow} from './table-body-row-pr
  * so content rendered inside the cell can query and toggle the nested row state
  * of the row the cell belongs to
  */
-export interface HxTableBodyCellContext extends HxReactContext {
+export interface HxTableBodyCellContext extends HxWithCheckSupportContext {
+	/** return whether the cell is nested or not */
+	isNestedCell(): boolean;
 	/** return whether the row this cell belongs to has a nested row */
 	hasNestedRow(): boolean;
 	/** return whether the nested row of this cell's row is expanded */
@@ -24,10 +26,17 @@ const Context = createHxReactContext<HxTableBodyCellContext>('HxTableBodyCellCon
 
 class HxTableBodyCellContextImpl extends AbstractHxReactContext implements HxTableBodyCellContext {
 	private readonly rowContext: HxTableBodyRowContext;
+	private readonly nestedCellRef: MutableRefObject<boolean>;
 
-	constructor(rowContext: HxTableBodyRowContext) {
+	constructor(rowContext: HxTableBodyRowContext, nestedCellRef: MutableRefObject<boolean>) {
 		super();
 		this.rowContext = rowContext;
+		this.nestedCellRef = nestedCellRef;
+	}
+
+	/** @inheritdoc */
+	isNestedCell(): boolean {
+		return this.nestedCellRef.current;
 	}
 
 	/** @inheritdoc */
@@ -49,13 +58,33 @@ class HxTableBodyCellContextImpl extends AbstractHxReactContext implements HxTab
 	expandNestedRow(): void {
 		this.rowContext.expandNestedRow();
 	}
+
+	/** @inheritdoc */
+	$beforeUnfold(contexts: Array<HxReactContext>): Array<HxReactContext> {
+		return contexts;
+	}
+
+	/** @inheritdoc */
+	$unfold(): void {
+		if (this.isNestedCell() && !this.isNestedRowExpanded()) {
+			this.expandNestedRow();
+		}
+	}
 }
 
-export const HxTableBodyCellProvider = (props: { children: ReactNode }) => {
-	const {children} = props;
+export interface HxTableBodyCellProviderProps {
+	nestedCell?: boolean;
+	children: ReactNode;
+}
+
+export const HxTableBodyCellProvider = (props: HxTableBodyCellProviderProps) => {
+	const {nestedCell = false, children} = props;
 
 	const tableBodyRowContext = useHxTableBodyRow();
-	const [tableBodyCellContext] = useState<HxTableBodyCellContext>(() => new HxTableBodyCellContextImpl(tableBodyRowContext));
+	const nestedCellRef = useRef(nestedCell);
+	// eslint-disable-next-line react-hooks/refs
+	nestedCellRef.current = nestedCell;
+	const [tableBodyCellContext] = useState<HxTableBodyCellContext>(() => new HxTableBodyCellContextImpl(tableBodyRowContext, nestedCellRef));
 
 	return <Context.Provider value={tableBodyCellContext}>
 		<HxHierarchyProvider context={tableBodyCellContext} contextDisplayName="HxTableBodyCellContext">
