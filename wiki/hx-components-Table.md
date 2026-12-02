@@ -218,6 +218,8 @@ The snapshot is passed to `onCriteriaChanged($model, data, context)`:
 
 On rendering, the body runs `renderPrepare($model, data, context)` with the current criteria and then slices the returned rows by the pagination model values — an out-of-range page number falls back to the last page (25 items, page 5, size 10 → the last 5 items).
 
+Changing the page — by page number or page size — also restores the content scroll position to the top and the inline-start. Filter, sort and fuzzy changes keep the current position: their result sets usually change in place, and the browser only clamps the position when the new content no longer spans as far.
+
 ### onCriteriaChanged
 
 The change handler, fired for **every** criteria change — page size, page number, sort, filter, fuzzy and declaration-props changes (`type: 'props-change'`). Resolve accepts the change; reject aborts and rolls it back (a failed fetch keeps the previous page). The snapshot is mutable, and after the next body render the table diffs the criteria pagination against the pagination model and silently writes the differences back — so corrections you make on `data.pagination` (totals, corrected page number) end up on the footer bar with no extra work.

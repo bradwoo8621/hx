@@ -18,7 +18,7 @@ export const HxUpload =
 // @ts-expect-error assign component name
 HxUpload.displayName = 'HxUpload';
 
-export type HxWithCheckUploadProps<T extends object> = Omit<HxUploadInnerProps<T>, '$domBox' | '$supplyOn'>;
+export type HxWithCheckUploadProps<T extends object> = Omit<HxUploadInnerProps<T>, '$domBox' | '$withCheck' | '$supplyOn'>;
 export type HxWithCheckUploadType = <T extends object>(
 	props: HxWithCheckUploadProps<T> & RefAttributes<HTMLDivElement>
 ) => ReactElement | null;

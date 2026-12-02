@@ -218,6 +218,8 @@ interface HxTableDataCriteria {
 
 渲染时,表体以当前 criteria 执行 `renderPrepare($model, data, context)`,再按分页模型值对返回的行切片 —— 页码越界时回退到最后一页(25 条、第 5 页、每页 10 条 → 渲染最后 5 条)。
 
+翻页(页码或每页条数)还会把表格内容的滚动位置恢复到顶部与 inline-start。筛选、排序与 fuzzy 的变更保留当前位置:它们的结果集通常原地变化,只有新内容不足以撑到原位置时浏览器才会钳制。
+
 ### onCriteriaChanged
 
 变更处理器,**每种** criteria 变更都会触发 —— 每页条数、页码、排序、筛选、fuzzy,以及声明 props 变化(`type: 'props-change'`)。resolve 表示接受;reject 表示中止并回滚(取数失败保留上一页)。快照可变,且下一次表体渲染后,表格会把 criteria 分页与分页模型比较并静默写回差异 —— 你在 `data.pagination` 上做的修正(totals、越界页码)最终会落到表脚分页条上,无需额外工作。

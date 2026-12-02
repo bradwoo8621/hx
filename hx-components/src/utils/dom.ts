@@ -946,6 +946,11 @@ export class DOMUtils {
 				}
 			}
 			default: {
+				// the element itself may be tabbable, e.g. span[role=checkbox][tabindex="0"]
+				if (el.hasAttribute('tabindex') && el.tabIndex >= 0) {
+					el.focus();
+					return true;
+				}
 				const first = DOMUtils.findFirstFocusableElement(el);
 				if (first != null) {
 					first.focus();

@@ -93,7 +93,7 @@ describe('HxWithCheckTextarea', () => {
 	it('renders the validation wrapper and shows the error message after a change', () => {
 		const model = reactive({note: ''});
 		const {container} = renderWithProvider(
-			<HxWithCheckTextarea $model={model} $field="note" $withCheck={false} emitChangeDelay={0}
+			<HxWithCheckTextarea $model={model} $field="note" emitChangeDelay={0}
 			                     $check={{
 				                     handle: () => 'Required field'
 			                     }}/>
@@ -108,7 +108,7 @@ describe('HxWithCheckTextarea', () => {
 	it('keeps the message DOM when alwaysKeepMessageDOM is set', () => {
 		const model = reactive({note: 'x'});
 		const {container} = renderWithProvider(
-			<HxWithCheckTextarea $model={model} $field="note" $withCheck={false} alwaysKeepMessageDOM
+			<HxWithCheckTextarea $model={model} $field="note" alwaysKeepMessageDOM
 			                     $check={{handle: () => (void 0)}}/>
 		);
 		expect(queryByDataAttr(container, 'data-hx-label-check-msg')).not.toBeNull();
@@ -117,7 +117,7 @@ describe('HxWithCheckTextarea', () => {
 	it('renders no message DOM when no check rule is declared', () => {
 		const model = reactive({note: 'x'});
 		const {container} = renderWithProvider(
-			<HxWithCheckTextarea $model={model} $field="note" $withCheck={false} alwaysKeepMessageDOM/>
+			<HxWithCheckTextarea $model={model} $field="note" alwaysKeepMessageDOM/>
 		);
 		expect(queryByDataAttr(container, 'data-hx-with-check')).toBeNull();
 		expect(queryByDataAttr(container, 'data-hx-label-check-msg')).toBeNull();

@@ -46,7 +46,7 @@ export const HxTextarea =
 // @ts-expect-error assign component name
 HxTextarea.displayName = 'HxTextarea';
 
-export type HxWithCheckTextareaProps<T extends object> = Omit<HxTextareaInnerProps<T>, '$domBox' | '$supplyOn'>;
+export type HxWithCheckTextareaProps<T extends object> = Omit<HxTextareaInnerProps<T>, '$domBox' | '$withCheck' | '$supplyOn'>;
 /**
  * Textarea component with built-in validation support.
  * Combines HxTextarea functionality with HxWithCheck validation capabilities.

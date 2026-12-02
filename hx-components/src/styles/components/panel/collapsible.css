@@ -27,6 +27,8 @@ div[data-hx-portal-root] div[data-hx-panel] {
 
             > div[data-hx-grid][data-hx-panel-body] {
                 --hx-min-height-this-default: 0;
+                --hx-padding-t-this: var(--hx-padding-y-none);
+                --hx-padding-b-this: var(--hx-padding-y-none);
             }
         }
 
