@@ -44,7 +44,8 @@ Each component writes its own type marker on the root DOM element as `<div data-
 | `data-hx-alert`        | `HxAlert`                              | `<div data-hx-alert="">`          |
 | `data-hx-toast`        | `HxToast`                              | `<div data-hx-toast="">`          |
 | `data-hx-popup`        | `HxPopup`                              | `<div data-hx-popup="">`          |
-| `data-hx-with-check`   | `HxWithCheck` (HOC), `HxTextarea`, `HxUpload` | `<div data-hx-with-check="">`     |
+| `data-hx-with-check`   | `HxWithCheck` (HOC), `HxTextarea`, `HxUpload` | `<div data-hx-with-check="">` — written only when a `$check` rule (a non-null `handle`) is declared |
+| `data-hx-with-check-box` | `HxWithCheck` (HOC) | `<div data-hx-with-check-box="">` — the layout wrapper of the HOC, written regardless of the rule |
 
 ### Root / Portal / Theme / Language
 

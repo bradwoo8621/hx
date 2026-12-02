@@ -1,5 +1,5 @@
-div[data-hx-root] div[data-hx-with-check],
-div[data-hx-portal-root] div[data-hx-with-check] {
+div[data-hx-root] div[data-hx-with-check-box],
+div[data-hx-portal-root] div[data-hx-with-check-box] {
     --hx-display-this-default: flex;
     flex-direction: column;
 

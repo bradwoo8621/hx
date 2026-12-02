@@ -40,7 +40,7 @@ const ValidatedInput = HxWithCheck(HxInput, {
 | `$domCheckBox` | HTML 属性 | — | 包装 `<div>` 上的额外属性 |
 | `$domCheckMsg` | HTML 属性 | — | 消息 `<span>` 上的额外属性 |
 
-被包装组件的全部 prop 同样可用，并原样透传给被包装组件。`$visible`、`$disabled`、`$readonly` 由 HOC 自己解析（支持与其他组件一致的布尔、函数、监听对象三种写法；函数形式在挂载/父组件重渲染时求值，不跟随模型变化，需要跟随模型变化请用监听对象），再把解析后的布尔值向下传递，因此被包装组件与包装 `<div>` 的状态始终一致。布局类 prop（`fGrow`、`fAlignSelf`、`gRow`、`gRows`、`gCol`、`gCols`、`gJustifySelf`、`gAlignSelf`）由包装 `<div>` 消费而不是被包装组件，解析后的 `data-hx-visible`、`data-hx-disabled`、`data-hx-readonly` 会与之一并写到包装 `<div data-hx-with-check="">` 上，方便从外部为其写样式。
+被包装组件的全部 prop 同样可用，并原样透传给被包装组件。`$visible`、`$disabled`、`$readonly` 由 HOC 自己解析（支持与其他组件一致的布尔、函数、监听对象三种写法；函数形式在挂载/父组件重渲染时求值，不跟随模型变化，需要跟随模型变化请用监听对象），再把解析后的布尔值向下传递，因此被包装组件与包装 `<div>` 的状态始终一致。布局类 prop（`fGrow`、`fAlignSelf`、`gRow`、`gRows`、`gCol`、`gCols`、`gJustifySelf`、`gAlignSelf`）由包装 `<div>` 消费而不是被包装组件，解析后的 `data-hx-visible`、`data-hx-disabled`、`data-hx-readonly` 会与之一并写到布局包装 `<div data-hx-with-check-box="">` 上，方便从外部为其写样式。包装 `<div>` 仅在声明了 `$check` 规则时额外带上 `data-hx-with-check=""`。
 
 ### DynamicCheck
 
@@ -121,7 +121,9 @@ $check={{
 
 ### alwaysKeepMessageDOM
 
-为 `true` 时，消息 DOM 始终存在（无错误时显示空文本），防止校验消息出现/消失导致的布局抖动：
+为 `true` 时，消息 DOM 始终存在（无错误时显示空文本），防止校验消息出现/消失导致的布局抖动。
+
+该属性仅在声明了 `$check` 规则时生效：没有非空 `handle` 时它不起作用，也不会渲染任何消息 DOM。
 
 ```tsx
 <ValidatedInput

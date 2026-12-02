@@ -1,7 +1,6 @@
 // @ts-expect-error import React
 import React, {type ForwardedRef, forwardRef, type ReactElement, type RefAttributes} from 'react';
 import {HxWithCheckWithSingleFieldOptions} from '../with-check';
-import {HxWithCheckDefaults} from '../with-check/defaults';
 import {HxUploadInner} from './inner';
 import type {HxUploadInnerProps, HxUploadProps} from './types';
 import {HxUploadProvider} from './upload-provider';
@@ -24,11 +23,10 @@ export type HxWithCheckUploadType = <T extends object>(
 	props: HxWithCheckUploadProps<T> & RefAttributes<HTMLDivElement>
 ) => ReactElement | null;
 export const HxWithCheckUpload = forwardRef(<T extends object>(props: HxWithCheckUploadProps<T>, ref: ForwardedRef<HTMLDivElement>) => {
-	const withCheck = props.$check?.handle != null || (props.alwaysKeepMessageDOM ?? HxWithCheckDefaults.alwaysKeepMessageDOM);
 	return <HxUploadProvider>
 		{/* @ts-expect-error ignore the $supplyOn type check */}
 		<HxUploadInner {...props}
-		               $withCheck={withCheck}
+		               $withCheck={props.$check?.handle != null}
 		               $supplyOn={HxWithCheckWithSingleFieldOptions.$supplyOn}
 		               ref={ref}/>
 	</HxUploadProvider>;

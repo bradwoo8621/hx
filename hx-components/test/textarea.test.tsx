@@ -108,8 +108,18 @@ describe('HxWithCheckTextarea', () => {
 	it('keeps the message DOM when alwaysKeepMessageDOM is set', () => {
 		const model = reactive({note: 'x'});
 		const {container} = renderWithProvider(
-			<HxWithCheckTextarea $model={model} $field="note" $withCheck={false} alwaysKeepMessageDOM/>
+			<HxWithCheckTextarea $model={model} $field="note" $withCheck={false} alwaysKeepMessageDOM
+			                     $check={{handle: () => (void 0)}}/>
 		);
 		expect(queryByDataAttr(container, 'data-hx-label-check-msg')).not.toBeNull();
+	});
+
+	it('renders no message DOM when no check rule is declared', () => {
+		const model = reactive({note: 'x'});
+		const {container} = renderWithProvider(
+			<HxWithCheckTextarea $model={model} $field="note" $withCheck={false} alwaysKeepMessageDOM/>
+		);
+		expect(queryByDataAttr(container, 'data-hx-with-check')).toBeNull();
+		expect(queryByDataAttr(container, 'data-hx-label-check-msg')).toBeNull();
 	});
 });

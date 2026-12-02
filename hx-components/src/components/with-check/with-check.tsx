@@ -69,7 +69,9 @@ export const HxWithCheck =
 					key: 'HxWithCheck', visible, disabled, readonly
 				});
 
-				return <div {...wrapperProps} data-hx-with-check="">
+				return <div {...wrapperProps}
+				            data-hx-with-check={$check?.handle != null ? '' : (void 0)}
+				            data-hx-with-check-box="">
 					{/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
 					<C {...rest as any}
 					   $model={$model}

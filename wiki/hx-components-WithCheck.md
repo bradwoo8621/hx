@@ -40,7 +40,7 @@ const ValidatedInput = HxWithCheck(HxInput, {
 | `$domCheckBox` | HTML attributes | — | Extra attributes on the wrapper `<div>` |
 | `$domCheckMsg` | HTML attributes | — | Extra attributes on the message `<span>` |
 
-Every prop of the wrapped component is accepted as well and passed through to it. The HOC resolves `$visible`, `$disabled` and `$readonly` itself — the same boolean / function / monitor forms as any other component (the function form is evaluated at mount / parent re-render and does not follow model changes; use the monitor form for model-driven changes) — and hands the resolved booleans down, so the wrapped component and the wrapper `<div>` always agree on the state. The layout props (`fGrow`, `fAlignSelf`, `gRow`, `gRows`, `gCol`, `gCols`, `gJustifySelf`, `gAlignSelf`) are consumed by the wrapper instead of the wrapped component, and the resolved `data-hx-visible`, `data-hx-disabled`, `data-hx-readonly` are written onto the wrapper `<div data-hx-with-check="">` alongside them, so the wrapper can be styled from the outside.
+Every prop of the wrapped component is accepted as well and passed through to it. The HOC resolves `$visible`, `$disabled` and `$readonly` itself — the same boolean / function / monitor forms as any other component (the function form is evaluated at mount / parent re-render and does not follow model changes; use the monitor form for model-driven changes) — and hands the resolved booleans down, so the wrapped component and the wrapper `<div>` always agree on the state. The layout props (`fGrow`, `fAlignSelf`, `gRow`, `gRows`, `gCol`, `gCols`, `gJustifySelf`, `gAlignSelf`) are consumed by the wrapper instead of the wrapped component, and the resolved `data-hx-visible`, `data-hx-disabled`, `data-hx-readonly` are written onto the layout wrapper `<div data-hx-with-check-box="">` alongside them, so the wrapper can be styled from the outside. The wrapper carries `data-hx-with-check=""` as well, but only when a `$check` rule is declared.
 
 ### DynamicCheck
 
@@ -121,7 +121,9 @@ $check={{
 
 ### alwaysKeepMessageDOM
 
-When `true`, the message DOM element always exists (with empty text when no error). This prevents layout shift when validation messages appear/disappear:
+When `true`, the message DOM element always exists (with empty text when no error). This prevents layout shift when validation messages appear/disappear.
+
+It only applies when a `$check` rule is declared: without a non-null `handle` the flag has no effect, and no message DOM is rendered at all.
 
 ```tsx
 <ValidatedInput

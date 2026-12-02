@@ -1,5 +1,5 @@
 // @ts-expect-error import React
-import React, {type ForwardedRef, forwardRef, type HTMLAttributes, type ReactNode, useEffect} from 'react';
+import React, {type ForwardedRef, forwardRef, type HTMLAttributes, useEffect} from 'react';
 import {useHxContext} from '../../contexts';
 import {type CheckPropSuppliedOn, useCheckMonitor, useDualRef, useFuncResultRef} from '../../hooks';
 import type {CheckProps, HxComponentDataProps, HxHtmlElementProps} from '../../types';
@@ -111,36 +111,38 @@ export const HxCheckMessage =
 		// eslint-disable-next-line react-hooks/refs
 		const {error} = useCheckMonitor({$model, $check, $supplyOn: supplyOnRef.current, elementRef: labelRef});
 
-		let message: ReactNode | undefined = (void 0);
-		if (alwaysKeepMessageDOM) {
+		if ($check?.handle == null) {
+			// no check rule declared, ignore the message label
+			return (void 0);
+		} else if (alwaysKeepMessageDOM) {
 			const restProps = rest != null ? DOMUtils.exposePropsToDOM(rest, $model, context, {
 				key: 'HxCommon'
 			}) : (void 0);
 
-			message = <HxLabel {...restProps} $model={$model}
-			                   text={error?.message ?? ''}
-			                   color={error?.level === 'error' ? 'danger' : error?.level}
-			                   data-hx-checked={error?.level}
-			                   data-hx-label-check-msg=""
-			                   ref={labelRef}/>;
+			return <HxLabel {...restProps} $model={$model}
+			                text={error?.message ?? ''}
+			                color={error?.level === 'error' ? 'danger' : error?.level}
+			                data-hx-checked={error?.level}
+			                data-hx-label-check-msg=""
+			                ref={labelRef}/>;
 		} else if (error?.message != null) {
 			const msg = error.message;
 			if (typeof msg === 'string' && msg.trim().length === 0) {
 				// no message, ignore the message label
+				return (void 0);
 			} else {
 				const restProps = rest != null ? DOMUtils.exposePropsToDOM(rest, $model, context, {
 					key: 'HxCommon'
 				}) : (void 0);
-				message = <HxLabel {...restProps} $model={$model}
-				                   text={msg}
-				                   color={error?.level === 'error' ? 'danger' : error?.level}
-				                   data-hx-checked={error?.level}
-				                   data-hx-label-check-msg=""
-				                   ref={labelRef}/>;
+				return <HxLabel {...restProps} $model={$model}
+				                text={msg}
+				                color={error?.level === 'error' ? 'danger' : error?.level}
+				                data-hx-checked={error?.level}
+				                data-hx-label-check-msg=""
+				                ref={labelRef}/>;
 			}
 		} else {
 			// no message, ignore the message label
+			return (void 0);
 		}
-
-		return message;
 	});

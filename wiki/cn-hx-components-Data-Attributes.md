@@ -42,7 +42,8 @@
 | `data-hx-alert`        | `HxAlert`                              | `<div data-hx-alert="">`          |
 | `data-hx-toast`        | `HxToast`                              | `<div data-hx-toast="">`          |
 | `data-hx-popup`        | `HxPopup`                              | `<div data-hx-popup="">`          |
-| `data-hx-with-check`   | `HxWithCheck`（HOC）、`HxTextarea`、`HxUpload` | `<div data-hx-with-check="">`     |
+| `data-hx-with-check`   | `HxWithCheck`（HOC）、`HxTextarea`、`HxUpload` | `<div data-hx-with-check="">` —— 仅当声明了 `$check` 规则（`handle` 非空）时写入 |
+| `data-hx-with-check-box` | `HxWithCheck`（HOC） | `<div data-hx-with-check-box="">` —— HOC 的布局容器，与是否声明规则无关 |
 
 ### 根 / Portal / 主题 / 语言
 

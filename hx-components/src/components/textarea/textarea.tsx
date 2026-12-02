@@ -1,7 +1,6 @@
 // @ts-expect-error import React
 import React, {type ForwardedRef, forwardRef, type ReactElement, type RefAttributes} from 'react';
 import {HxWithCheckWithSingleFieldOptions} from '../with-check';
-import {HxWithCheckDefaults} from '../with-check/defaults';
 import {HxTextareaInner} from './inner';
 import type {HxTextareaInnerProps, HxTextareaProps} from './types';
 
@@ -69,10 +68,9 @@ export type HxWithCheckTextareaType = <T extends object>(
  * Supports all HxTextarea props plus additional validation rules from HxWithCheck.
  */
 export const HxWithCheckTextarea = forwardRef(<T extends object>(props: HxWithCheckTextareaProps<T>, ref: ForwardedRef<HTMLTextAreaElement>) => {
-	const withCheck = props.$check?.handle != null || (props.alwaysKeepMessageDOM ?? HxWithCheckDefaults.alwaysKeepMessageDOM);
 	// @ts-expect-error ignore the $supplyOn type check
 	return <HxTextareaInner {...props}
-	                        $withCheck={withCheck}
+	                        $withCheck={props.$check?.handle != null}
 	                        $supplyOn={HxWithCheckWithSingleFieldOptions.$supplyOn}
 	                        ref={ref}/>;
 }) as unknown as HxWithCheckTextareaType;

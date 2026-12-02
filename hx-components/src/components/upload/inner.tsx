@@ -33,8 +33,7 @@ export const HxUploadInner =
 			color = HxUploadDefaults.color, variant = HxUploadDefaults.variant,
 			maxFileCount: givenMaxFileCount, maxFileSize: givenMaxFileSize = Infinity, accept: givenAccept, capture,
 			read, write, upload, download, preview, thumbnail,
-			// eslint-disable-next-line @typescript-eslint/no-unused-vars
-			$withCheck: _,
+			$withCheck,
 			buttonUploadKey = HxUploadDefaults.buttonUploadKey,
 			galleryUploadKey = HxUploadDefaults.galleryUploadKey,
 			dndUploadKey = HxUploadDefaults.dndUploadKey, dndDescKey = HxUploadDefaults.dndDescKey,
@@ -281,8 +280,7 @@ export const HxUploadInner =
 		return <div {...restProps}
 		            data-hx-upload=""
 		            data-hx-upload-variant={['dnd', 'gallery'].includes(variant) ? variant : 'button'}
-			// upload always with check unless it is disabled
-			        data-hx-with-check={!disabled ? '' : (void 0)}
+			        data-hx-with-check={$withCheck ? '' : (void 0)}
 			        ref={ref}>
 			{content}
 		</div>;

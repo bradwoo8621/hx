@@ -1,3 +1,4 @@
+import {DOMUtils, HxConsole} from '../../utils';
 import {componentContexts} from '../hierarchy';
 import {findClosestHxOverlayInstance, type HxOverlayInstanceContext} from '../overlay';
 import {findClosestHxRootInstance, type HxRootContext} from '../root';
@@ -42,9 +43,9 @@ const computeErrorScopes = (
 };
 
 export const autofocus = (
-	errors: HxWCChecksErrors, options: { ignoreWarn: boolean }
+	errors: HxWCChecksErrors, options?: { ignoreWarn?: boolean }
 ) => {
-	const {ignoreWarn = false} = options;
+	const {ignoreWarn = false} = options ?? {};
 
 	const {roots, overlays, elements} = computeErrorScopes(errors, ignoreWarn);
 
@@ -67,7 +68,6 @@ export const autofocus = (
 		return;
 	}
 
-	// TODO autofocus after check
 	// A failed element may be hidden (inside a collapsed nested table cell, an inactive
 	// tab, a collapsed panel body, and so on), so it must be revealed before it can be
 	// focused or scrolled into view.
@@ -87,5 +87,64 @@ export const autofocus = (
 			(context as HxWithCheckSupportContext).$unfold();
 		}
 	});
-	console.log(contexts);
+
+	// the containers were just unfolded, the layout is not recomputed yet, so the
+	// rendered positions are only meaningful in the next frame
+	window.requestAnimationFrame(() => {
+		try {
+			// elect the visually first message in a single pass: the upper one wins,
+			// and on the same row the one the reading direction reaches first
+			const first = allElements.reduce(
+				(computed, el) => {
+					if (!el.isConnected) {
+						return computed;
+					}
+					const rect = el.getBoundingClientRect();
+					if (rect.width <= 0 && rect.height <= 0) {
+						// skip elements which are not rendered
+						return computed;
+					}
+					if (computed.element == null) {
+						computed.element = {el, rect};
+						return computed;
+					}
+
+					const topDiff = rect.top - computed.element.rect.top;
+					if (Math.abs(topDiff) > 1) {
+						// different rows, the upper one goes first
+						if (topDiff < 0) {
+							computed.element = {el, rect};
+						}
+						return computed;
+					}
+					// same row, follow the reading direction
+					// all elements share the same direction, so it is read once from the
+					// first same-row pair instead of once per element
+					computed.rtl = computed.rtl ?? window.getComputedStyle(el).direction === 'rtl';
+					if (computed.rtl ? rect.right > computed.element.rect.right : rect.left < computed.element.rect.left) {
+						computed.element = {el, rect};
+					}
+					return computed;
+				}, {} as { element?: { el: HTMLElement, rect: DOMRect }, rtl?: boolean }).element;
+			if (first == null) {
+				return;
+			}
+
+			// the message label itself is not focusable, use its checked wrapper or the
+			// first focusable child of the wrapper
+			const message = first.el;
+			const wrapper = message.closest<HTMLElement>('[data-hx-with-check]')
+				?? message.parentElement as HTMLElement
+				?? message.previousElementSibling as HTMLElement
+				?? message;
+			const target = wrapper === message
+				? wrapper
+				: (DOMUtils.findFirstFocusableElement(wrapper) ?? wrapper);
+			target.scrollIntoView({block: 'nearest', inline: 'nearest'});
+			DOMUtils.focusElement(target);
+		} catch (e) {
+			// never throw, this runs outside the caller's guard
+			HxConsole.warn('Unexpectedly error occurred on deferred autofocus.', e);
+		}
+	});
 };
