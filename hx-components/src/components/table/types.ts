@@ -479,3 +479,5 @@ export interface HxTableLayout {
 	/** only computed when given "columns" is not a function, row count for an element of array */
 	columnRowCount?: number;
 }
+
+export const HxTableCriteriaChangeRequestRejected = 'HxTableCriteriaChangeRequestRejected';

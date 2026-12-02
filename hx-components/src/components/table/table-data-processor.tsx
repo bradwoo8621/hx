@@ -1,6 +1,6 @@
 import {ERO} from '@hx/data';
 // @ts-expect-error import React
-import React, {Fragment, useEffect} from 'react';
+import React, {Fragment, useEffect, useRef} from 'react';
 import {type HxContext, useHxContext} from '../../contexts';
 import {useFuncResultRef} from '../../hooks';
 import type {WithRequired} from '../../types';
@@ -9,14 +9,15 @@ import {readPaginationData} from '../pagination';
 import {HxPaginationDefaults} from '../pagination/defaults';
 import {HxTableDefaults} from './defaults';
 import {type HxTableAskCriteriaAndDefsCallback, type HxTableDataCriteriaAndDefs, useHxTable} from './table-provider';
-import type {
-	HxTableCriteriaApplied,
-	HxTableDataCriteria,
-	HxTableFilterCriteria,
-	HxTableFuzzyCriteria,
-	HxTablePaginationCriteria,
-	HxTableProps,
-	HxTableSortCriteria
+import {
+	type HxTableCriteriaApplied,
+	HxTableCriteriaChangeRequestRejected,
+	type HxTableDataCriteria,
+	type HxTableFilterCriteria,
+	type HxTableFuzzyCriteria,
+	type HxTablePaginationCriteria,
+	type HxTableProps,
+	type HxTableSortCriteria
 } from './types';
 import {createColumnFilterCriteria} from './utils';
 
@@ -107,13 +108,15 @@ export const HxTableDataProcessor =
 				criteria: createDefaultCriteria(props, context)
 			};
 		});
-		// type OnFlightCriteria = {
-		// 	criteria: HxTableCriteriaApplied,
-		// 	sources: Array<[HxTableDataCriteria['type'], (dataSynchronized: boolean, error?: unknown) => void]>
-		// };
-		// const onFlightCriteriaRef = useRef<OnFlightCriteria | undefined>((void 0));
+		// set while a criteria change request is on flight, see onChange
+		const onFlightRequest = useRef(false);
 
 		useEffect(() => {
+			// A declaration-props change is a major change and is deliberately not
+			// blocked by the in-flight guard in onChange: blocking it would leave the
+			// table on stale criteria. It may overlap with a user request that started
+			// in the same window, which is accepted; such an overlap needs a props
+			// change during a fetch and is rare enough to live with.
 			const onAskCriteriaAndDefs = (callback: HxTableAskCriteriaAndDefsCallback) => {
 				const callbackToMe = async (shouldUpdate: boolean, criteriaAndDefs: HxTableDataCriteriaAndDefs<T, PT>) => {
 					criteriaRef.current = criteriaAndDefs;
@@ -144,45 +147,32 @@ export const HxTableDataProcessor =
 			};
 		}, [$model, onCriteriaChanged, criteriaRef, tableContext, context]);
 		useEffect(() => {
-			// TODO Criteria changes arrive out of order. There are several kinds of them:
-			//  - page-size
-			//  - page-number
-			//  - sort
-			//  - filter
-			//  - clear-sort-and-filter
-			//  - fuzzy
-			//  Problem #1: A new change may start before the previous request has returned, so
-			//  when onChange is called, using criteriaRef.current.criteria as the base to modify
-			//  cannot guarantee that the criteria in the outgoing request match what the page
-			//  currently shows. An unsubmittedCriteriaRef would fix that layer.
-			//  Problem #2: Every request carries a callback that performs some operations and
-			//  notifies the body that the data changed. The callback is required because the
-			//  pagination component manages its own pagination data after page-size/page-number
-			//  events (syncing it back to the model). Consequently, even if outgoing requests
-			//  could be sequenced or unsent ones cancelled, callbacks cannot be cancelled — and
-			//  they accumulate, so the body may receive several data-change events and refresh
-			//  redundantly.
-			//  Problem #3: Remote accesses may also return in a different order than they were
-			//  sent, so only the last sent request may be used.
-			//  Solution: Rewrite the callback mechanism:
-			//  - cancel unsent requests whenever a new one goes out (in practice of little
-			//    value: page interactions never reach the 100-200ms order of magnitude, they
-			//    are only slower)
-			//  - once requests are already out, ensure only the last one counts
-			//  - dispatch the data-change events sent to the body from one place, here
-			//  - notify all event sources with dataSynchronized and error
 			const onChange = async (criteria: HxTableDataCriteria, callback: (dataSynchronized: boolean, error?: unknown) => void): Promise<boolean> => {
+				// Only one criteria change request may be on flight: the criteria is read
+				// from criteriaRef at event time and written back after the await, so
+				// concurrent changes would clobber each other, and the answer order is not
+				// controllable. A change arriving meanwhile is rejected rather than queued:
+				// queueing would still leave the "first request succeeds, second one fails"
+				// case with no defensible final state.
+				if (onFlightRequest.current) {
+					callback(false, new Error('A criteria change request is in flight, therefore this one is rejected.'));
+					context.overlay.show(HxTableCriteriaChangeRequestRejected, ERO.reactive({type: criteria.type}));
+					return false;
+				}
 				try {
 					if (onCriteriaChanged != null) {
+						onFlightRequest.current = true;
 						await onCriteriaChanged($model, criteria, context);
 					}
 					// update criteria, omit type
+					onFlightRequest.current = false;
 					// eslint-disable-next-line @typescript-eslint/no-unused-vars
-					const {type, ...rest} = criteria;
+					const {type: _, ...rest} = criteria;
 					criteriaRef.current.criteria = rest;
 					callback(true);
 					return true;
 				} catch (e) {
+					onFlightRequest.current = false;
 					callback(false, e);
 					return false;
 				}
@@ -198,7 +188,7 @@ export const HxTableDataProcessor =
 				await onChange({
 					...criteriaRef.current.criteria, pagination: data, type: 'page-size-change'
 				}, (dataSynchronized, error) => {
-					if (dataSynchronized) {
+					if (dataSynchronized && error == null) {
 						const items = ERO.getValue($model, $field) ?? [];
 						if (Array.isArray(items)) {
 							const count = items.length;

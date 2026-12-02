@@ -249,9 +249,48 @@ const onCriteriaChanged: HxTableOnCriteriaChanged<Model> = async (_, data) => {
 
 ### 并发
 
-criteria 变更不做串行化。上一次 `onCriteriaChanged` 尚在途时可能就发起下一次变更,remote 响应的返回顺序也可能与发送顺序不一致,因此最终应用的 criteria 可能与最后一次请求的不一致。每次变更还携带一个通知 body 的 callback;callback 无法取消且会累积,导致 body 多余的重绘。(修复方向已记录在源码中:统一在一处发送 body 重绘,并向所有事件源回报 `dataSynchronized` / `error`。)
+同一时刻只允许有一个 criteria 变更请求在途。criteria 快照在变更发起时取自已应用的 criteria,并在 `onCriteriaChanged` resolve 之后整体写回;remote 响应的返回顺序也不保证与发送顺序一致。因此,**在途期间到达的第二次变更会被立即拒绝**:它的 callback 收到 `false` 和一个错误,已应用的 criteria 不变,body 也不重绘。
 
-分页是例外:`HxPagination` 在变更回调执行期间会阻断后续交互,因此仅由分页驱动的服务端表格不存在此问题。remote 取数的场景推荐只用分页;`sortColumns` / `filterColumns` / `fuzzyFilter` 更适合客户端表格——数据全在本地,乱序提交也会在下一次渲染时按当前 criteria 重新计算。
+拒绝而不是排队:排队最终仍会遇到“第一个请求成功、第二个失败”的情况,而没有可回退的最终状态——第二个请求的目标从未被应用,但发起它的控件已经显示了它。
+
+各来源被拒绝时的表现:
+
+- **分页** —— `HxPagination` 把页码 / 每页条数回退到本次交互之前的值,所以显示值始终与已应用 criteria 一致。它自己发起的变更在途时,分页条会被加载层盖住(`pointer-events: auto`),页码和每页条数的 select 还带 `data-hx-temporary-paralysis`,因此从 UI 上本来就发不出第二次变更。
+- **排序 / 筛选** —— 弹窗保持打开,什么也不应用;本地编辑状态还在,用户可以稍后再点确认。清除排序 / 筛选同理。
+- **fuzzy** —— 见下文。
+
+`type: 'props-change'` 的声明属性变更**有意不经过这道闸门**:它属于重大变更,阻断它会让表格停留在过期 criteria 上。它可能与同一窗口内发起的用户请求重叠,这一点是接受的。
+
+### 被拒绝时的提示浮层
+
+每次被拒绝的变更都会显示 id 为 `HxTableCriteriaChangeRequestRejected` 的浮层,该常量从 `@hx/components` 导出。显示一个没有对应模板的浮层是静默的空操作,所以应用不接入它就没有任何成本:
+
+```tsx
+<HxRoot>
+	{/* 放在根节点下任意位置 */}
+	<HxToast id={HxTableCriteriaChangeRequestRejected} type="warn"
+	         message="请等待当前操作完成"
+	         dismissDelay={3000}/>
+	<App/>
+</HxRoot>
+```
+
+- 一次被拒绝的操作对应一个浮层——点一次弹窗的确认,或每 200 ms 窗口内一次被防抖合并的 fuzzy 提交。
+- 浮层的 `$model` 带有 `{type}`(`'page-number-change'`、`'sort-change'`、`'fuzzy-change'` 等),模板可以按来源给不同文案。
+- 请设置自动消失时间:否则被拒绝的操作会不断堆积,需要用户手动关闭。
+
+### fuzzy 的偏差
+
+fuzzy 是唯一无法回退的意图来源,因为意图在输入框里,属于用户的输入。输入框保存两个值:文本本身,以及 `lastCommittedValue`(尝试提交过的文本)。提交函数在调用 `fuzzyChange` **之前**就推进 `lastCommittedValue`,所以即使这次变更没有生效,它也已经前进。
+
+于是有两种途径到达同一种屏幕状态——输入框显示 X,而已应用的 fuzzy criteria 仍是旧值:
+
+- **被闸门拒绝** —— 请求根本没到 `onCriteriaChanged`。
+- **已发出但失败** —— 请求发出后失败,body 仍保留旧 fuzzy 文本对应的数据。
+
+两种情况都会在下一次成功的 fuzzy 提交时自行修正:修改文本(`'change'` 模式在下一次防抖时提交),或再次按 Enter。注意 `'enter+blur'` 在提交被拒绝或失败后**不会**在失焦时重试:失焦处理在文本等于 `lastCommittedValue` 时会跳过,而后者已经前进。此时需要修改文本或再次按 Enter。
+
+这个偏差与并发无关——任何失败的 fuzzy 请求都会留下同样的状态——它是 fuzzy 触发方式本身的属性,而不是闸门带来的。
 
 ### renderPrepare
 

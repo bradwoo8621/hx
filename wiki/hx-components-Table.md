@@ -249,9 +249,48 @@ Notes: because the model holds only one page, server-side slicing clamps `pageNu
 
 ### Concurrency
 
-Criteria changes are not serialized. A second change may start while the first `onCriteriaChanged` is still in flight, and remote responses may return in a different order than they were sent, so the applied criteria can end up inconsistent with the last requested one. Every change also carries a callback that notifies the body; callbacks cannot be cancelled and accumulate, causing redundant body repaints. (The fix direction is recorded in the source: dispatch the body repaints from one place and report `dataSynchronized` / `error` to all event sources.)
+Only one criteria change request is on flight at a time. The criteria snapshot is read from the applied criteria when the change starts and written back after `onCriteriaChanged` resolves, and remote responses may return in a different order than they were sent. A second change arriving while the first is still running is therefore **rejected immediately**: its callback receives `false` with an error, the applied criteria are not touched and the body is not repainted.
 
-Pagination is the exception: `HxPagination` blocks further interactions while its change callbacks are in flight, so a server-side table driven by pagination alone does not run into this. For remote data, prefer pagination-only tables; `sortColumns` / `filterColumns` / `fuzzyFilter` are best kept to client-side tables, where the whole data set is local and an out-of-order commit is recomputed from the live criteria on the next render anyway.
+Rejecting rather than queuing: a queue would still end with "the first request succeeds, the second one fails", and there is no defensible final state to fall back to — the second request's target was never applied, while the control that started it already shows it.
+
+What each source does when it is rejected:
+
+- **Pagination** — `HxPagination` reverts the page number / page size to the value it had before the interaction, so the displayed value always matches the applied criteria. While its own change is in flight it also covers the bar with a loading overlay (`pointer-events: auto`) and sets `data-hx-temporary-paralysis` on the page-number and page-size selects, so a second change cannot be started from the UI anyway.
+- **Sort / filter** — the popup stays open and nothing is applied; the local editing state remains, so the user can confirm again later. Clearing sort/filter behaves the same.
+- **Fuzzy** — see [the fuzzy divergence](#the-fuzzy-divergence).
+
+A declaration-props change (`type: 'props-change'`) is deliberately not blocked by this guard: it is a major change, and blocking it would leave the table on stale criteria. It may overlap with a user request started in the same window; that is accepted.
+
+### The rejection overlay
+
+Every rejected change shows the overlay `HxTableCriteriaChangeRequestRejected`, exported from `@hx/components`. Showing an overlay whose id has no template is a silent no-op, so this costs nothing until the application opts in:
+
+```tsx
+<HxRoot>
+	{/* anywhere under the root */}
+	<HxToast id={HxTableCriteriaChangeRequestRejected} type="warn"
+	         message="Please wait for the current change to finish"
+	         dismissDelay={3000}/>
+	<App/>
+</HxRoot>
+```
+
+- One overlay is shown per rejected operation — one click on a popup's confirm, or one debounced fuzzy commit per 200 ms window.
+- The overlay's `$model` carries `{type}` (`'page-number-change'`, `'sort-change'`, `'fuzzy-change'`, …), so the template can vary its message per source.
+- Set a dismiss delay: without one, rejected operations pile up toasts that the user has to dismiss by hand.
+
+### The fuzzy divergence
+
+Fuzzy is the only source whose intent cannot be rolled back, because the intent lives in the input field and belongs to the user's typing. The field keeps two values: the text, and `lastCommittedValue`, the text whose commit was attempted. The commit advances `lastCommittedValue` **before** calling `fuzzyChange`, so it advances even when the change does not apply.
+
+That leaves two ways to reach the same on-screen state — the field shows text X while the applied fuzzy criteria still holds an older value:
+
+- **Rejected by the guard** — the request never reaches `onCriteriaChanged`.
+- **Sent and failed** — the request went out and failed; the body keeps the data for the previous fuzzy text.
+
+Both self-correct on the next successful fuzzy commit: editing the text (`'change'` mode commits on the next debounce) or pressing Enter again. Note that `'enter+blur'` does **not** retry on blur after a rejected or failed commit: the blur handler skips when the text equals `lastCommittedValue`, which has already advanced. Editing the text or pressing Enter is required.
+
+The divergence is independent of concurrency — any failed fuzzy request leaves the same state — so it is a property of the fuzzy trigger, not of the in-flight guard.
 
 ### renderPrepare
 
