@@ -72,7 +72,7 @@ export const HxTableFooterPagination =
 		const onPageChanged = async (_$model: HxObject<PT>, _data: HxPaginationData, _context: HxContext) => {
 			if (dataSynchronizedRef.current) {
 				dataSynchronizedRef.current = false;
-				tableContext.dataChanged();
+				tableContext.dataChanged(true);
 			}
 		};
 

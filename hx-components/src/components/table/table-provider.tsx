@@ -77,20 +77,25 @@ export interface HxTableContext extends HxReactContext {
 
 	/**
 	 * Notify listeners that the displayed data may have changed and should be refreshed
+	 * @param restoreScroll - Whether to restore the table content scroll position to its initial
+	 * state, i.e. top and inline-start. Only page changes (page number and page size) pass true;
+	 * filter, sort and fuzzy changes do not, since their result sets usually change in place and
+	 * the current position stays meaningful.
 	 */
-	dataChanged(): void;
+	dataChanged(restoreScroll?: boolean): void;
 
 	/**
 	 * Register a listener for data refreshes
-	 * @param listener - Callback function called when the data should be refreshed
+	 * @param listener - Callback function called when the data should be refreshed, and told whether
+	 * the scroll position should be restored
 	 */
-	onDataChanged(listener: () => void): void;
+	onDataChanged(listener: (restoreScroll?: boolean) => void): void;
 
 	/**
 	 * Remove a listener for data refreshes
 	 * @param listener - Previously registered listener function
 	 */
-	offDataChanged(listener: () => void): void;
+	offDataChanged(listener: (restoreScroll?: boolean) => void): void;
 
 	/**
 	 * Request the table content to recalculate its layout
@@ -339,17 +344,17 @@ class HxTableContextImpl extends AbstractHxReactContext implements HxTableContex
 	}
 
 	/** @inheritdoc */
-	dataChanged(): void {
-		this.emit('data-changed');
+	dataChanged(restoreScroll?: boolean): void {
+		this.emit('data-changed', restoreScroll);
 	}
 
 	/** @inheritdoc */
-	onDataChanged(listener: () => void): void {
+	onDataChanged(listener: (restoreScroll?: boolean) => void): void {
 		this.on('data-changed', listener);
 	}
 
 	/** @inheritdoc */
-	offDataChanged(listener: () => void): void {
+	offDataChanged(listener: (restoreScroll?: boolean) => void): void {
 		this.off('data-changed', listener);
 	}
 

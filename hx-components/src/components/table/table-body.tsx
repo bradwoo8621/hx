@@ -74,8 +74,31 @@ export const HxTableBody =
 					};
 				});
 			};
-			const onDataChanged = () => {
+			const onDataChanged = (restoreScroll?: boolean) => {
 				context.forceUpdate();
+				if (restoreScroll) {
+					// only page changes ask to restore the scroll position; filter / sort / fuzzy
+					// do not, their result sets usually change in place and the position stays meaningful
+					let times = 0;
+					const restore = () => {
+						if (bodyStartRef.current != null) {
+							const parent = bodyStartRef.current.parentElement;
+							if (parent != null) {
+								// 0 is the inline-start in both directions: RTL reports scrollLeft
+								// as a negative range ending at 0, so this works for LTR and RTL
+								parent.scrollTop = 0;
+								parent.scrollLeft = 0;
+							}
+						} else if (times < 5) {
+							// the body start marker is mounted on every body render (data or no data),
+							// so this retry only guards the event arriving before the first body render;
+							// it is bounded so a missing marker never requests frames forever
+							times++;
+							window.requestAnimationFrame(restore);
+						}
+					};
+					restore();
+				}
 			};
 
 			tableContext.onLayoutInitialized(onLayoutInitialized);
@@ -335,7 +358,6 @@ export const HxTableBody =
 						rowCount = computed.rowCount;
 					}
 					const currentRowOffset = rowOffset;
-					// eslint-disable-next-line react-hooks/immutability
 					rowOffset += rowCount ?? 0;
 					const evenRow = arrayRowIndex % 2 === 1;
 					const lastRow = arrayRowIndex === array.length - 1;
