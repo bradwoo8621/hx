@@ -242,6 +242,9 @@ export const HxTableDataProcessor =
 			const onAskCriteria = (callback: (criteria: HxTableCriteriaApplied) => void) => {
 				callback(criteriaRef.current.criteria);
 			};
+			const onRefreshData = async (callback: (dataSynchronized: boolean, error?: unknown) => void) => {
+				await onChange({...criteriaRef.current.criteria, type: 'refresh-data'}, callback);
+			};
 
 			tableContext.onPageSizeChange(onPageSizeChange);
 			tableContext.onPageNumberChange(onPageNumberChange);
@@ -250,6 +253,7 @@ export const HxTableDataProcessor =
 			tableContext.onClearSortAndFilter(onClearSortAndFilter);
 			tableContext.onFuzzyChange(onFuzzyChange);
 			tableContext.onAskCriteria(onAskCriteria);
+			tableContext.onRefreshData(onRefreshData);
 
 			return () => {
 				tableContext.offPageSizeChange(onPageSizeChange);
@@ -259,6 +263,7 @@ export const HxTableDataProcessor =
 				tableContext.offClearSortAndFilter(onClearSortAndFilter);
 				tableContext.offFuzzyChange(onFuzzyChange);
 				tableContext.offAskCriteria(onAskCriteria);
+				tableContext.offRefreshData(onRefreshData);
 			};
 		}, [$model, $field, pagination?.keepPageNumberWhenSizeChange, onCriteriaChanged, criteriaRef, tableContext, context]);
 

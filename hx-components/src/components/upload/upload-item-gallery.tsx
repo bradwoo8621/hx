@@ -57,7 +57,7 @@ interface UploadItemGalleryPreviewFuncs {
 }
 
 const createThumbnailAndPreviewFuncs =
-	<T extends object>(options: Pick<UploadItemGalleryProps<T>, '$model' | 'file' | 'onPreview' | 'onThumbnail'>, context: HxContext): UploadItemGalleryPreviewFuncs => {
+	<T extends object>(options: Pick<UploadItemGalleryProps<T>, | '$model' | 'file' | 'onPreview' | 'onThumbnail'>, context: HxContext): UploadItemGalleryPreviewFuncs => {
 		const {$model, file, onPreview, onThumbnail} = options;
 		return {
 			onPreview: async () => {

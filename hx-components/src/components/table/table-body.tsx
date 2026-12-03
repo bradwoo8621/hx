@@ -26,6 +26,7 @@ export type HxTableBodyProps<T extends object, PT extends object = T> =
 		Pick<HxTableProps<T>,
 			| 'rowIndex' | 'nestedRowHover' | 'nestedRowIndependentHover'
 			| 'columnGridLines' | 'rowGridLines' | 'stripeRow'
+			| 'acrossPagesRemoveQueue'
 		>
 	>
 	& Pick<
@@ -45,6 +46,39 @@ interface HxTableBodyState {
 	rowCount?: number;
 }
 
+interface HxTableBodyInterimRef {
+	/** rows last rendered */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	lastRenderedRows: Array<any>;
+	/** row index offset last rendered */
+	lastRenderedRowIndexOffset: number;
+	/** there is interim add/remove rows or not */
+	inflight: boolean;
+	/** interim add rows */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	addedRows: Array<any>;
+	/** interim remove rows */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	removedRows: Array<any>;
+	/** rows selected to remove queue */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	selectedToRemoveRows: Array<any>;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any,@typescript-eslint/no-unnecessary-type-constraint
+const toRowMap = <V extends any>(
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	rows: Array<any>,
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any,@typescript-eslint/no-unused-vars
+	value: ((row: any) => V) = ((_) => true as V)
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+): Map<any, V> => {
+	return rows.reduce((map, row) => {
+		map.set(ERO.revoke(row), value(row));
+		return map;
+	}, new Map());
+};
+
 export const HxTableBody =
 	<T extends object, PT extends object = T>(props: HxTableBodyProps<T, PT>) => {
 		const {
@@ -53,18 +87,27 @@ export const HxTableBody =
 			columnGridLines, rowGridLines, stripeRow,
 			ignoreHeaders, columns,
 			fixedStartColumns, fixedEndColumns,
-			renderAsForm, pagination, renderPrepare, noDataKey
+			renderAsForm, pagination, renderPrepare, acrossPagesRemoveQueue, noDataKey
 		} = props;
 
 		const context = useHxContext();
 		const tableContext = useHxTable();
 		const tableBodyContext = useHxTableBody();
 		const bodyStartRef = useRef<HTMLDivElement>(null);
+		const interimRef = useRef<HxTableBodyInterimRef>({
+			lastRenderedRows: [], lastRenderedRowIndexOffset: 0,
+			inflight: false, addedRows: [], removedRows: [],
+			selectedToRemoveRows: []
+		});
 		const [state, setState] = useState<HxTableBodyState>({
 			initialized: false, headerColumnCount: 0, headerRowCount: 0
 		});
 		useEffect(() => {
 			const onLayoutInitialized = (layout: HxTableLayout) => {
+				// no matter where triggers, clear the interim rows, recover to standard mode
+				interimRef.current.inflight = false;
+				interimRef.current.addedRows = [];
+				interimRef.current.removedRows = [];
 				setState(state => {
 					return {
 						...state,
@@ -75,6 +118,10 @@ export const HxTableBody =
 				});
 			};
 			const onDataChanged = (restoreScroll?: boolean) => {
+				// no matter where triggers, clear the interim rows, recover to standard mode
+				interimRef.current.inflight = false;
+				interimRef.current.addedRows = [];
+				interimRef.current.removedRows = [];
 				context.forceUpdate();
 				if (restoreScroll) {
 					// only page changes ask to restore the scroll position; filter / sort / fuzzy
@@ -100,14 +147,82 @@ export const HxTableBody =
 					restore();
 				}
 			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onAddRows = (rows: Array<any>) => {
+				interimRef.current.addedRows = [...new Set([...interimRef.current.addedRows, ...rows])];
+				interimRef.current.inflight = true;
+				context.forceUpdate();
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onRemoveRows = (rows: Array<any>) => {
+				const toRemoveRowMap = toRowMap<true>(rows);
+				// maybe the added rows are removed
+				interimRef.current.addedRows = interimRef.current.addedRows.filter(row => !toRemoveRowMap.has(ERO.revoke(row)));
+				// add to removed rows anyway
+				interimRef.current.removedRows = [...new Set([...interimRef.current.removedRows, ...rows])];
+				interimRef.current.inflight = true;
+				context.forceUpdate();
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onSelectToRemove = (rows: Array<any>, selected: boolean) => {
+				if (selected) {
+					interimRef.current.selectedToRemoveRows = [...new Set([...interimRef.current.selectedToRemoveRows, ...rows])];
+				} else {
+					const toRemoveRowMap = toRowMap<true>(rows);
+					interimRef.current.selectedToRemoveRows = interimRef.current.selectedToRemoveRows.filter(row => {
+						return !toRemoveRowMap.has(ERO.revoke(row));
+					});
+				}
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const computeRenderedRows = (): Array<any> => {
+				const removedRowMap = toRowMap<true>(interimRef.current.removedRows);
+				return [
+					...interimRef.current.lastRenderedRows.filter(row => !removedRowMap.has(ERO.revoke(row))),
+					...interimRef.current.addedRows
+				];
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onAskSelectedRemoveRows = (callback: (rows: Array<any>) => void) => {
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				let renderedRowMap: Map<any, true>;
+				if (acrossPagesRemoveQueue) {
+					let data = ERO.getValue($model, $field);
+					if (renderAsForm && data != null && !Array.isArray(data)) {
+						data = [data];
+					}
+					renderedRowMap = toRowMap<true>(data ?? []);
+				} else {
+					renderedRowMap = toRowMap<true>(computeRenderedRows());
+				}
+				interimRef.current.selectedToRemoveRows = interimRef.current.selectedToRemoveRows.filter(row => {
+					return renderedRowMap.has(ERO.revoke(row));
+				});
+				callback(interimRef.current.selectedToRemoveRows);
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onAskRenderedRows = (callback: (rows: Array<any>) => void) => {
+				callback(computeRenderedRows());
+			};
 
 			tableContext.onLayoutInitialized(onLayoutInitialized);
 			tableContext.onDataChanged(onDataChanged);
+			tableContext.onAddRows(onAddRows);
+			tableContext.onRemoveRows(onRemoveRows);
+			tableContext.onSelectToRemove(onSelectToRemove);
+			tableContext.onAskSelectedRemoveRows(onAskSelectedRemoveRows);
+			tableContext.onAskRenderedRows(onAskRenderedRows);
+
 			return () => {
 				tableContext.offLayoutInitialized(onLayoutInitialized);
 				tableContext.offDataChanged(onDataChanged);
+				tableContext.offAddRows(onAddRows);
+				tableContext.offRemoveRows(onRemoveRows);
+				tableContext.offSelectToRemove(onSelectToRemove);
+				tableContext.offAskSelectedRemoveRows(onAskSelectedRemoveRows);
+				tableContext.offAskRenderedRows(onAskRenderedRows);
 			};
-		}, [context, tableContext, pagination]);
+		}, [$model, $field, renderAsForm, pagination, acrossPagesRemoveQueue, tableContext, context]);
 		useEffect(() => {
 			if (!state.initialized) {
 				return;
@@ -120,84 +235,127 @@ export const HxTableBody =
 			return (void 0);
 		}
 
-		const data = ERO.getValue($model, $field);
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		let array: Array<any> = data;
-		let hasData: boolean;
-		if (renderAsForm) {
-			if (!Array.isArray(data)) {
-				// convert data to an array when render as form
-				array = [data];
+		interface Rendering {
+			hasData: boolean;
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			rows: Array<any>;
+			rowIndexOffset: number;
+		}
+
+		const rendering: Rendering = {
+			hasData: false,
+			rows: [],
+			rowIndexOffset: 0
+		};
+
+		if (interimRef.current.inflight) {
+			rendering.rows = interimRef.current.lastRenderedRows;
+			rendering.rowIndexOffset = interimRef.current.lastRenderedRowIndexOffset;
+
+			// remove the removed rows first
+			if (interimRef.current.removedRows.length !== 0) {
+				const removedRowMap = toRowMap(interimRef.current.removedRows);
+				rendering.rows = rendering.rows.filter(row => !removedRowMap.has(ERO.revoke(row)));
 			}
-			// always has data when render as form
-			hasData = true;
+			// append the added rows
+			if (interimRef.current.addedRows.length !== 0) {
+				const modelValue = ERO.getValue($model, $field);
+				// render added rows in same page (or simply no pagination), means renderAsForm is not the case
+				// but no check for this, since basically no fallback can be applied.
+				// so treated the model value as an array anyway
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				const rowIndexMap: Map<any, any> = Array.isArray(modelValue)
+					? toRowMap(modelValue, row => row)
+					: new Map();
+				rendering.rows = [
+					...rendering.rows,
+					// use the reactive object, and remove the null (the added row must be added into model already)
+					...interimRef.current.addedRows.map(row => rowIndexMap.get(ERO.revoke(row))).filter(x => x != null)
+				];
+			}
+			rendering.hasData = rendering.rows.length !== 0;
 		} else {
-			hasData = data != null && Array.isArray(data) && data.length !== 0;
-		}
+			const data = ERO.getValue($model, $field);
+			if (renderAsForm) {
+				if (data != null && !Array.isArray(data)) {
+					// convert data to an array when render as form.
+					// in this case, never use pagination, unpredicated error occurred, no test covered.
+					rendering.rows = [data];
+				} else {
+					// otherwise, treated as standard
+					rendering.rows = data ?? [];
+				}
+			} else {
+				rendering.rows = data ?? [];
+			}
+			rendering.hasData = rendering.rows.length !== 0;
 
-		if (renderPrepare != null) {
-			// it is the second round rendering, so criteria monitors were registered
-			// see the "state.initialized" check above, that is the first round rendering, which the criteria monitors are not registered yet.
-			tableContext.askCriteria((criteria) => {
-				array = renderPrepare($model, criteria, context);
-				hasData = array.length !== 0;
-			});
-		}
-
-		let rowIndexOffset = 0;
-		if (pagination != null) {
-			let mightBePreparedPagination: HxPaginationData | undefined = (void 0);
-			tableContext.askCriteria((criteria) => {
-				mightBePreparedPagination = criteria.pagination;
-			});
-			// eslint-disable-next-line prefer-const
-			let {pageNumber, pageSize, totalItems, totalPages} = readPaginationData({
-				...pagination,
-				// the $model fallback is resolved here as well, the footer does the same
-				$model: pagination.$model ?? $model,
-				allowedPageSizes: pagination.allowedPageSizes ?? HxPaginationDefaults.allowedPageSizes
-			}, context);
-			// compare with the prepared pagination data
-			if (mightBePreparedPagination != null) {
-				const preparedPagination = mightBePreparedPagination as HxPaginationData;
-				// keep page size with model
-				preparedPagination.pageSize = pageSize;
-				// should write to model if any of pageNumber/totalItems/totalPages is not same
-				let shouldWrite = false;
-				if (preparedPagination.pageNumber != null && pageNumber != preparedPagination.pageNumber) {
-					pageNumber = preparedPagination.pageNumber;
-					shouldWrite = true;
-				}
-				if (preparedPagination.totalItems != null && totalItems != preparedPagination.totalItems) {
-					// no need to sync from prepared pagination
-					shouldWrite = true;
-				}
-				if (preparedPagination.totalPages != null && totalPages != preparedPagination.totalPages) {
-					// no need to sync from prepared pagination
-					shouldWrite = true;
-				}
-				if (shouldWrite) {
-					// write to model
-					writePaginationData(preparedPagination, {
-						...pagination,
-						// the $model fallback is resolved here as well, the footer does the same
-						$model: pagination.$model ?? $model,
-						allowedPageSizes: pagination.allowedPageSizes ?? HxPaginationDefaults.allowedPageSizes
-					}, context);
-					window.requestAnimationFrame(() => {
-						tableContext.repaintPagination();
-					});
-				}
+			if (renderPrepare != null) {
+				// it is the second round rendering, so criteria monitors were registered
+				// see the "state.initialized" check above, that is the first round rendering, which the criteria monitors are not registered yet.
+				tableContext.askCriteria((criteria) => {
+					rendering.rows = renderPrepare($model, criteria, context);
+					rendering.hasData = rendering.rows.length !== 0;
+				});
 			}
 
-			let startIndex = (pageNumber - 1) * pageSize;
-			if (array.length <= startIndex) {
-				pageNumber = Math.ceil(array.length / pageSize);
-				startIndex = (pageNumber - 1) * pageSize;
+			if (pagination != null) {
+				let mightBePreparedPagination: HxPaginationData | undefined = (void 0);
+				tableContext.askCriteria((criteria) => {
+					mightBePreparedPagination = criteria.pagination;
+				});
+				// eslint-disable-next-line prefer-const
+				let {pageNumber, pageSize, totalItems, totalPages} = readPaginationData({
+					...pagination,
+					// the $model fallback is resolved here as well, the footer does the same
+					$model: pagination.$model ?? $model,
+					allowedPageSizes: pagination.allowedPageSizes ?? HxPaginationDefaults.allowedPageSizes
+				}, context);
+				// compare with the prepared pagination data
+				if (mightBePreparedPagination != null) {
+					const preparedPagination = mightBePreparedPagination as HxPaginationData;
+					// keep page size with model
+					preparedPagination.pageSize = pageSize;
+					// should write to model if any of pageNumber/totalItems/totalPages is not same
+					let shouldWrite = false;
+					if (preparedPagination.pageNumber != null && pageNumber != preparedPagination.pageNumber) {
+						pageNumber = preparedPagination.pageNumber;
+						shouldWrite = true;
+					}
+					if (preparedPagination.totalItems != null && totalItems != preparedPagination.totalItems) {
+						// no need to sync from prepared pagination
+						shouldWrite = true;
+					}
+					if (preparedPagination.totalPages != null && totalPages != preparedPagination.totalPages) {
+						// no need to sync from prepared pagination
+						shouldWrite = true;
+					}
+					if (shouldWrite) {
+						// write to model
+						writePaginationData(preparedPagination, {
+							...pagination,
+							// the $model fallback is resolved here as well, the footer does the same
+							$model: pagination.$model ?? $model,
+							allowedPageSizes: pagination.allowedPageSizes ?? HxPaginationDefaults.allowedPageSizes
+						}, context);
+						window.requestAnimationFrame(() => {
+							tableContext.repaintPagination();
+						});
+					}
+				}
+
+				let startIndex = (pageNumber - 1) * pageSize;
+				if (rendering.rows.length <= startIndex) {
+					pageNumber = Math.ceil(rendering.rows.length / pageSize);
+					startIndex = (pageNumber - 1) * pageSize;
+				}
+				const endIndex = startIndex + pageSize;
+				rendering.rows = rendering.rows.slice(startIndex, endIndex);
+				rendering.rowIndexOffset = startIndex;
 			}
-			const endIndex = startIndex + pageSize;
-			array = array.slice(startIndex, endIndex);
-			rowIndexOffset = startIndex;
+
+			interimRef.current.lastRenderedRows = [...rendering.rows];
+			interimRef.current.lastRenderedRowIndexOffset = rendering.rowIndexOffset;
 		}
 
 		const onMouseEnter = (ev: MouseEvent<HTMLDivElement>) => {
@@ -304,7 +462,7 @@ export const HxTableBody =
 			}
 		};
 
-		if (!hasData) {
+		if (!rendering.hasData) {
 			// clear the nested cells expanding state
 			tableBodyContext.clearNestedRowExpansionState();
 
@@ -333,7 +491,7 @@ export const HxTableBody =
 			</>;
 		} else {
 			// redress the nested cells expanding state
-			tableBodyContext.redressNestedRowExpansionState(array);
+			tableBodyContext.redressNestedRowExpansionState(rendering.rows);
 
 			const lastFixedColumnToLeft = fixedStartColumns ?? 0;
 			const firstFixedColumnToRight = fixedEndColumns == null ? Infinity : (state.headerColumnCount - fixedEndColumns + 1);
@@ -344,13 +502,13 @@ export const HxTableBody =
 
 			return <>
 				<div data-hx-table-body="start" ref={bodyStartRef}/>
-				{array.map((rowData, arrayRowIndex) => {
+				{rendering.rows.map((rowData, arrayRowIndex) => {
 					// get cells from state, if computed already
 					let cells = state.cells;
 					let rowCount = state.rowCount;
 					if (cells == null) {
 						// or compute for each row if given "columns" is a function
-						const computed = computeBodyCells((columns as HxTableColumnCellsFunc)($model, array, rowData, arrayRowIndex), {
+						const computed = computeBodyCells((columns as HxTableColumnCellsFunc)($model, rendering.rows, rowData, arrayRowIndex), {
 							rowIndex
 						});
 						cells = computed.cells;
@@ -360,7 +518,7 @@ export const HxTableBody =
 					const currentRowOffset = rowOffset;
 					rowOffset += rowCount ?? 0;
 					const evenRow = arrayRowIndex % 2 === 1;
-					const lastRow = arrayRowIndex === array.length - 1;
+					const lastRow = arrayRowIndex === rendering.rows.length - 1;
 
 					const cellsForRow = cells.map(cell => {
 						const [startCol, endCol, colCss] = computeCellColumnCssProperty(cell.col, cell.cols);
@@ -378,7 +536,7 @@ export const HxTableBody =
 					                               arrayRowIndex={arrayRowIndex} bodyStartRef={bodyStartRef}
 					                               key={arrayRowIndex}>
 						<HxTableBodyRow data={rowData} cells={cellsForRow}
-						                arrayRowIndex={arrayRowIndex} rowIndexOffset={rowIndexOffset}
+						                arrayRowIndex={arrayRowIndex} rowIndexOffset={rendering.rowIndexOffset}
 						                evenRow={evenRow} lastRow={lastRow}
 						                lastFixedColumnToLeft={lastFixedColumnToLeft}
 						                firstFixedColumnToRight={firstFixedColumnToRight}

@@ -1,11 +1,13 @@
 // @ts-expect-error import React
 import React, {useEffect, useState} from 'react';
+import {HxTableFooterButtons} from './table-footer-buttons';
 import {HxTableFooterPagination} from './table-footer-pagination';
 import {useHxTable} from './table-provider';
 import type {HxTableLayout, HxTableProps} from './types';
 
 export type HxTableFooterProps<T extends object, PT extends object = T> =
-	Pick<HxTableProps<T, PT>, | '$model' | '$field' | 'pagination'>;
+	& Pick<HxTableProps<T, PT>, | '$model' | '$field' | 'renderAsForm' | 'pagination' | 'buttons'>
+	& Required<Pick<HxTableProps<T, PT>, 'footerLayout'>>;
 
 interface HxTableFooterState {
 	initialized: boolean;
@@ -13,7 +15,7 @@ interface HxTableFooterState {
 
 export const HxTableFooter =
 	<T extends object, PT extends object = T>(props: HxTableFooterProps<T, PT>) => {
-		const {$model, pagination} = props;
+		const {$model, $field, renderAsForm, pagination, buttons, footerLayout} = props;
 
 		const tableContext = useHxTable();
 		const [state, setState] = useState<HxTableFooterState>({initialized: false});
@@ -34,7 +36,10 @@ export const HxTableFooter =
 		}
 
 		return <div data-hx-table-footer="">
-			<HxTableFooterPagination $model={$model} pagination={pagination}/>
-			<div data-hx-table-footer-spreader="" data-hx-grid-cell-col="2"/>
+			<HxTableFooterPagination $model={$model} pagination={pagination} footerLayout={footerLayout}/>
+			<div data-hx-table-footer-spreader=""/>
+			<HxTableFooterButtons $model={$model} $field={$field}
+			                      renderAsForm={renderAsForm}
+			                      buttons={buttons} footerLayout={footerLayout}/>
 		</div>;
 	};

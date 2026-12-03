@@ -1,6 +1,6 @@
 import type {HxBorderRadius, HxPadding, WithPartial} from '../../types';
 import {amendPopupGapToEdge, amendPopupZIndex} from '../popup';
-import type {HxTableFuzzyFilterMode, HxTablePaginationPosition} from './types';
+import type {HxTableFooterLayout, HxTableFuzzyFilterMode} from './types';
 
 /**
  * Global configuration settings for table component
@@ -32,8 +32,13 @@ export interface HxTableSettings {
 	headerCellIndent?: HxPadding;
 	/** inline direction padding of body cell */
 	bodyCellIndent?: HxPadding;
-	/** pagination position in table footer */
-	paginationPosition?: HxTablePaginationPosition;
+	/** layout of table footer */
+	footerLayout?: HxTableFooterLayout;
+	/**
+	 * whether the remove queue holds rows selected for removal across pages or only the rows
+	 * of the current page
+	 */
+	acrossPagesRemoveQueue?: boolean;
 	/**
 	 * try to keep page number when page size changed, works only for client-side data.
 	 * false then change page number to 1.
@@ -55,7 +60,7 @@ export interface HxTableSettings {
 	fuzzyPlaceholderKey?: string;
 	/** i18n translation key for no sort column */
 	noSortColumnKey?: string;
-	/** i18n translation key for add sort column select placeholder */
+	/** i18n translation key for add sort column label */
 	addToSortKey?: string;
 	/** i18n translation key for no more sort column option */
 	noMoreSortColumnKey?: string;
@@ -89,6 +94,14 @@ export interface HxTableSettings {
 	filterPopupClearKey?: string;
 	/** i18n translation key for clear all criteria (fuzzy not included) button */
 	clearCriteriaKey?: string;
+	/** i18n translation key for the add inline row button label */
+	addInlineRowKey?: string;
+	/** i18n translation key for the remove selected rows button label */
+	removeSelectedRowsKey?: string;
+	/** i18n translation key for the remove rendered rows button label */
+	removeRenderedRowsKey?: string;
+	/** i18n translation key for the remove all rows button label */
+	removeAllRowsKey?: string;
 }
 
 /**
@@ -108,7 +121,8 @@ export const HxTableDefaults: WithPartial<Required<HxTableSettings>, 'sortPopupZ
 	nestedRowIndependentHover: true,
 	headerCellIndent: 'sm',
 	bodyCellIndent: 'sm',
-	paginationPosition: 'end',
+	footerLayout: 'page-end',
+	acrossPagesRemoveQueue: true,
 	keepPageNumberWhenSizeChange: true,
 	fuzzyFilter: 'none',
 	noDataKey: '~HxCommon.TableNoData',
@@ -130,7 +144,11 @@ export const HxTableDefaults: WithPartial<Required<HxTableSettings>, 'sortPopupZ
 	filterPopupConfirmKey: '~HxCommon.ApplyButton',
 	filterPopupCancelKey: '~HxCommon.DiscardButton',
 	filterPopupClearKey: '~HxCommon.ClearButton',
-	clearCriteriaKey: '~HxCommon.TableClearCriteria'
+	clearCriteriaKey: '~HxCommon.TableClearCriteria',
+	addInlineRowKey: '~HxCommon.TableAddInlineRow',
+	removeSelectedRowsKey: '~HxCommon.TableRemoveSelectedRows',
+	removeRenderedRowsKey: '~HxCommon.TableRemoveRenderedRows',
+	removeAllRowsKey: '~HxCommon.TableRemoveAllRows'
 };
 
 /**
@@ -151,7 +169,8 @@ export const configHxTable = (settings: HxTableSettings) => {
 	HxTableDefaults.nestedRowIndependentHover = settings.nestedRowIndependentHover ?? HxTableDefaults.nestedRowIndependentHover;
 	HxTableDefaults.headerCellIndent = (settings.headerCellIndent?.trim() as HxPadding) || HxTableDefaults.headerCellIndent;
 	HxTableDefaults.bodyCellIndent = (settings.bodyCellIndent?.trim() as HxPadding) || HxTableDefaults.bodyCellIndent;
-	HxTableDefaults.paginationPosition = (settings.paginationPosition?.trim() as HxTablePaginationPosition) || HxTableDefaults.paginationPosition;
+	HxTableDefaults.footerLayout = (settings.footerLayout?.trim() as HxTableFooterLayout) || HxTableDefaults.footerLayout;
+	HxTableDefaults.acrossPagesRemoveQueue = settings.acrossPagesRemoveQueue ?? HxTableDefaults.acrossPagesRemoveQueue;
 	HxTableDefaults.keepPageNumberWhenSizeChange = settings.keepPageNumberWhenSizeChange ?? HxTableDefaults.keepPageNumberWhenSizeChange;
 	HxTableDefaults.fuzzyFilter = (settings.fuzzyFilter?.trim() as HxTableFuzzyFilterMode) ?? HxTableDefaults.fuzzyFilter;
 	HxTableDefaults.sortPopupZIndex = settings.sortPopupZIndex != null ? amendPopupZIndex(settings.sortPopupZIndex) : (void 0);
@@ -178,4 +197,8 @@ export const configHxTable = (settings: HxTableSettings) => {
 	HxTableDefaults.filterPopupCancelKey = settings.filterPopupCancelKey?.trim() || HxTableDefaults.filterPopupCancelKey;
 	HxTableDefaults.filterPopupClearKey = settings.filterPopupClearKey?.trim() || HxTableDefaults.filterPopupClearKey;
 	HxTableDefaults.clearCriteriaKey = settings.clearCriteriaKey?.trim() || HxTableDefaults.clearCriteriaKey;
+	HxTableDefaults.addInlineRowKey = settings.addInlineRowKey?.trim() || HxTableDefaults.addInlineRowKey;
+	HxTableDefaults.removeSelectedRowsKey = settings.removeSelectedRowsKey?.trim() || HxTableDefaults.removeSelectedRowsKey;
+	HxTableDefaults.removeRenderedRowsKey = settings.removeRenderedRowsKey?.trim() || HxTableDefaults.removeRenderedRowsKey;
+	HxTableDefaults.removeAllRowsKey = settings.removeAllRowsKey?.trim() || HxTableDefaults.removeAllRowsKey;
 };

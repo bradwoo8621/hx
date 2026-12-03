@@ -1,5 +1,5 @@
 import {DOMUtils, HxConsole} from '../../utils';
-import {componentContexts} from '../hierarchy';
+import {HxHcUtils} from '../hierarchy';
 import {findClosestHxOverlayInstance, type HxOverlayInstanceContext} from '../overlay';
 import {findClosestHxRootInstance, type HxRootContext} from '../root';
 import type {HxWCChecksErrors, HxWithCheckSupportContext} from './types';
@@ -73,7 +73,7 @@ export const autofocus = (
 	// focused or scrolled into view.
 	// Revealing several elements at once can conflict: with A in tab 1 and B in tab 2,
 	// only one tab can be active, so only the first element (A) can be displayed.
-	const contexts = [...new Set(allElements.map(el => componentContexts(el)).flat())].reverse();
+	const contexts = [...new Set(allElements.map(el => HxHcUtils.componentContexts(el)).flat())].reverse();
 	let computedContexts = [...contexts];
 	for (const context of contexts) {
 		if (computedContexts.includes(context)) {

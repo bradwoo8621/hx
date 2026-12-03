@@ -3,16 +3,15 @@ import React, {useEffect, useRef} from 'react';
 import {type HxContext, useHxContext} from '../../contexts';
 import type {HxObject, WithRequired} from '../../types';
 import {HxPagination, type HxPaginationData} from '../pagination';
-import {HxTableDefaults} from './defaults';
 import {useHxTable} from './table-provider';
 import type {HxTablePaginationProps, HxTableProps} from './types';
 
 export type HxTableFooterPaginationProps<T extends object, PT extends object = T> =
-	Pick<HxTableProps<T, PT>, | '$model' | 'pagination'>;
+	Pick<HxTableProps<T, PT>, | '$model' | 'pagination' | 'footerLayout'>;
 
 export const HxTableFooterPagination =
 	<T extends object, PT extends object = T>(props: HxTableFooterPaginationProps<T, PT>) => {
-		const {$model, pagination} = props;
+		const {$model, pagination, footerLayout} = props;
 
 		const context = useHxContext();
 		const tableContext = useHxTable();
@@ -34,10 +33,7 @@ export const HxTableFooterPagination =
 			return (void 0);
 		}
 
-		const {
-			position: paginationPosition = HxTableDefaults.paginationPosition,
-			...paginationProps
-		} = pagination ?? ({} as HxTablePaginationProps<PT>);
+		const {...paginationProps} = pagination ?? ({} as HxTablePaginationProps<PT>);
 		paginationProps.$model = paginationProps?.$model ?? $model;
 
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -80,5 +76,5 @@ export const HxTableFooterPagination =
 		                     onPageSizeChange={onPageSizeChange}
 		                     onPageNumberChange={onPageNumberChange}
 		                     onPageChanged={onPageChanged}
-		                     gCol={paginationPosition === 'start' ? 1 : 3}/>;
+		                     gCol={footerLayout === 'page-start' ? 1 : 3}/>;
 	};

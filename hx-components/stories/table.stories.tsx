@@ -312,7 +312,7 @@ export const Default: Story = {
 			multiRowsBodyColumns: false,
 			noData: false,
 			pagination: false,
-			paginationPosition: 'end'
+			footerLayout: 'page-end'
 		}));
 		const forceUpdate = useForceUpdate();
 
@@ -366,8 +366,7 @@ export const Default: Story = {
 						return {
 							...state,
 							pagination: {
-								...(state.pagination ?? pagination),
-								position: flags.paginationPosition
+								...(state.pagination ?? pagination)
 							}
 						};
 					});
@@ -379,7 +378,7 @@ export const Default: Story = {
 					});
 				}
 			};
-			const paginationFlags = ['pagination', 'paginationPosition'];
+			const paginationFlags = ['pagination', 'footerLayout'];
 			paginationFlags.forEach(flag => ERO.on(flags, flag, onPaginationFlagChange));
 
 			return () => {
@@ -404,6 +403,7 @@ export const Default: Story = {
 					scrollHeight={flags.scrollableBody ? 240 : (void 0)}
 					ignoreHeaders={flags.ignoreHeaders}
 					pagination={state.pagination}
+					footerLayout={flags.footerLayout === 'page-start' ? 'page-start' : 'page-end'}
 					onCriteriaChanged={state.pagination != null ? onCriteriaChange : (void 0)}
 					// @ts-expect-error ignore check
 					renderPrepare={() => state.$model.employees ?? []}
@@ -440,9 +440,9 @@ export const Default: Story = {
 					<div style={{display: 'flex', flexDirection: 'column', gap: '4px'}}>
 						<HxCheckbox $model={flags} $field="pagination" text="Pagination"/>
 						<HxMRadio $model={flags} options={[
-							{value: 'start', label: 'Start of Footer'},
-							{value: 'end', label: 'End of Footer'}
-						]} $field="paginationPosition" direction="dir-x" $disabled={!flags.pagination}/>
+							{value: 'page-start', label: 'Start of Footer'},
+							{value: 'page-end', label: 'End of Footer'}
+						]} $field="footerLayout" direction="dir-x" $disabled={!flags.pagination}/>
 					</div>
 				</div>
 			</div>

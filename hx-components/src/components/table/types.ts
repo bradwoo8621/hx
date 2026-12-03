@@ -90,7 +90,7 @@ export interface HxTableGroupFullLineCell {
 	 * When the column cell spans multiple rows, cells that start in a row other than the first must specify a row number.
 	 * Row numbers start at 1.
 	 *
-	 * Note the row value is restarted from 1, not matter how many rows in standard cells
+	 * Note the row value is restarted from 1, no matter how many rows there are in standard cells
 	 */
 	row?: number;
 	content?: ReactNode;
@@ -127,16 +127,39 @@ export type HxTableColumnCellsFunc = <T extends object, R extends object>(
 	$model: HxObject<T>, array: Array<HxObject<R>>, row: HxObject<R>, rowIndex: number
 ) => HxTableRtColumnCells;
 
-export type HxTablePaginationPosition = 'start' | 'end';
+/**
+ * Layout of table footer, pagination is on start or end, another side is for footer buttons.
+ */
+export type HxTableFooterLayout = 'page-start' | 'page-end';
 
 export interface HxTablePaginationProps<T extends object> extends Omit<HxPaginationProps<T>, 'onPageSizeChange' | 'onPageNumberChange' | 'onPageChanged'> {
-	/** Pagination position on table footer, default 'end' */
-	position?: HxTablePaginationPosition;
 	/**
 	 * try to keep page number when page size changed, works only for client-side data.
 	 * false then change page number to 1.
 	 */
 	keepPageNumberWhenSizeChange?: boolean;
+}
+
+export interface HxTableButtonsProps {
+	/** add inline edit row button, or function to create row object */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	addInlineRow?: boolean | (() => any);
+	/** remove selected rows button */
+	removeSelectedRows?: boolean;
+	/** remove rendered rows button */
+	removeRenderedRows?: boolean;
+	/** remove all rows button */
+	removeAllRows?: boolean;
+	/** custom content of buttons */
+	custom?: ReactNode;
+	/** i18n translation key or React node for the add inline row button label */
+	addInlineRowKey?: ReactNode;
+	/** i18n translation key or React node for the remove selected rows button label */
+	removeSelectedRowsKey?: ReactNode;
+	/** i18n translation key or React node for the remove rendered rows button label */
+	removeRenderedRowsKey?: ReactNode;
+	/** i18n translation key or React node for the remove all rows button label */
+	removeAllRowsKey?: ReactNode;
 }
 
 export type HxTableSortMethod = 'asc' | 'desc';
@@ -189,7 +212,7 @@ export interface HxTableFilterColumn {
 	 * - when {@link type} is 'range', exactly two values defining an interval:
 	 *   - method "between": match when value is within [first, second],
 	 *   - method "not-between": match when value is outside [first, second].
-	 * - when {@link type} is not 'range', a single value compared with "match"/"unmatch",
+	 * - when {@link type} is not 'range', a single value compared with "match"/"not-match",
 	 *   or multiple values follows fuzzy rules (split by space or comma),
 	 *   or multiple values follows options.
 	 */
@@ -230,7 +253,8 @@ export interface HxTableDataCriteria {
 		| 'props-change'
 		| 'page-size-change' | 'page-number-change'
 		| 'sort-change' | 'filter-change' | 'clear-sort-and-filter'
-		| 'fuzzy-change';
+		| 'fuzzy-change'
+		| 'refresh-data';
 	pagination?: HxTablePaginationCriteria;
 	sort?: HxTableSortCriteria;
 	filter?: HxTableFilterCriteria;
@@ -346,6 +370,20 @@ export interface HxExtTableProps<T extends object, PT extends object = T>
 	 * When in client-side mode, totalItems and totalPages of the pagination data must be provided before rendering.
 	 */
 	pagination?: HxTablePaginationProps<PT>;
+	/**
+	 * buttons (maybe other things, but normally are buttons to operate the table data) in table footer,
+	 * another side to pagination
+	 */
+	buttons?: HxTableButtonsProps;
+	/**
+	 * Whether the remove queue holds rows selected for removal across pages or only the rows
+	 * of the current page. Either way, the complete data set is the data set held by the model.
+	 */
+	acrossPagesRemoveQueue?: boolean;
+	/**
+	 * footer layout
+	 */
+	footerLayout?: HxTableFooterLayout;
 	/** Whether to enable sorting; see {@link HxTableSortColumns}. */
 	sortColumns?: HxTableSortColumns;
 	/** Whether to enable filtering; see {@link HxTableFilterColumns}. */
@@ -364,12 +402,15 @@ export interface HxExtTableProps<T extends object, PT extends object = T>
 	 */
 	renderPrepare?: HxTableDataRenderPreparer<T>;
 	/**
-	 * accept object data as a single row, to simulate the form rendering.
+	 * Accept object data as a single row, to simulate form rendering;
 	 * often used together with "ignoreHeaders: true".
-	 * When the data is an empty array, nothing is rendered (the no-data row is not shown either).
+	 * - object: rendered as a single row.
+	 * - array: rendered as standard rows, except that row hover effects are disabled.
+	 * - null or undefined: treated as an array (the value is assumed to be an array), so
+	 *   the no-data row is shown when it is empty.
 	 */
 	renderAsForm?: boolean;
-	/** ignore header, not {@link headers} property are still required */
+	/** ignore headers; the {@link headers} property is still required */
 	ignoreHeaders?: boolean;
 	/** Z-index base for sort popup layers */
 	sortPopupZIndex?: number;

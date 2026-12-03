@@ -440,6 +440,7 @@ export const HxTableLayout = <T extends object>(props: HxTableLayoutProps<T>) =>
 				// noinspection PointlessBooleanExpressionJS
 				return (column as HxTableNestedCell).nested === true;
 			}));
+		// share column by row index and nested row operator
 		const needRowIndex = rowIndex || hasNestedRow;
 		const minWidthOfRowIndex = (hasNestedRow && !rowIndex) ? nestedRowOperatorWidth : rowIndexMinWidth;
 		const maxWidthOfRowIndex = (hasNestedRow && !rowIndex) ? nestedRowOperatorWidth : rowIndexMaxWidth;

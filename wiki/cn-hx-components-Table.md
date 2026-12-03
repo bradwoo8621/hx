@@ -71,7 +71,7 @@ const model = ERO.reactive({
 | `rowGridLines` | `boolean` | `false` | 在数据行之间显示行网格线(见[网格线](#网格线)) |
 | `stripeRow` | `boolean` | `true` | 显示交替行背景 |
 | `scrollHeight` | `number` | — | 表头与表体最大高度(px);内容超出时出现垂直滚动条,滚动时表头固定不动 |
-| `renderAsForm` | `boolean` | `false` | 接受单个对象作为一行,模拟表单渲染;常与 `ignoreHeaders` 配合;数据为空数组时不渲染任何内容(也不显示无数据行) |
+| `renderAsForm` | `boolean` | `false` | 接受单个对象作为一行,模拟表单渲染;常与 `ignoreHeaders` 配合。对象渲染为一行,数组按标准行渲染(关闭行悬停),null/undefined 按数组处理,为空时显示无数据行 |
 | `nestedRow` | `boolean` | `false` | 表格是否包含嵌套单元格;当 `columns` 函数返回的单元格包含嵌套单元格时必须设为 `true`(静态 `columns` 数组会自动检测) |
 | `nestedRowOperatorWidth` | `number` | `32` | 展开/收起操作列不与行号列共享时的列宽(px) |
 | `nestedRowHover` | `boolean` | `false` | 嵌套行是否有自己的悬停高亮。为 `true` 时(配合 `nestedRowIndependentHover`):悬停嵌套单元格会连同操作单元格一起高亮;为 `true` 且不独立时:嵌套单元格加入标准行高亮;为 `false` 时:悬停嵌套单元格改为高亮标准单元格 |

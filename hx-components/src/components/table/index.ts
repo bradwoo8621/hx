@@ -6,6 +6,3 @@ export * from './table-provider';
 export * from './table-body-provider';
 export * from './table-body-row-provider';
 export * from './table-body-cell-provider';
-
-// TODO table row operations:
-//  - add/remove row

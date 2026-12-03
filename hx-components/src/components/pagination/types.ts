@@ -33,7 +33,7 @@ export type ExcludedPaginationDataAttrNames =
  * Extends HxFlex props to inherit all flex layout capabilities
  */
 export interface HxPaginationProps<T extends object>
-	extends Omit<HxFlexProps<T>, '$model' | 'direction' | 'wrap' | 'alignItems' | 'justifyContent' | 'children' | ExcludedPaginationDataAttrNames>,
+	extends Omit<HxFlexProps<T>, | '$model' | 'direction' | 'wrap' | 'alignItems' | 'justifyContent' | 'children' | ExcludedPaginationDataAttrNames>,
 		HxComponentDataProps<T> {
 	/** List of allowed page size options displayed in the page size selector dropdown */
 	allowedPageSizes?: [number, ...Array<number>];

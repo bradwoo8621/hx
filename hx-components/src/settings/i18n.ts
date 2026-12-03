@@ -46,6 +46,10 @@ export const HxI18NDefaults = {
 		TableAddToFilter: 'Pick to filter',
 		TableNoMoreFilterColumn: 'No more column',
 		TableClearCriteria: 'Clear All',
+		TableAddInlineRow: 'Add',
+		TableRemoveSelectedRows: 'Remove Selected',
+		TableRemoveRenderedRows: 'Remove Rendered',
+		TableRemoveAllRows: 'Remove All',
 
 		OfTotalPages: '/',
 		PerPage: '/ Page',

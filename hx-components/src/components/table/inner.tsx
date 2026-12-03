@@ -33,9 +33,10 @@ export const HxTableInner =
 			nestedRowIndependentHover = HxTableDefaults.nestedRowIndependentHover,
 
 			headers, columns, fixedStartColumns, fixedEndColumns,
-			pagination, sortColumns, filterColumns, fuzzyFilter,
+			pagination, buttons, footerLayout = HxTableDefaults.footerLayout,
+			sortColumns, filterColumns, fuzzyFilter,
 			onCriteriaChanged, renderPrepare,
-			renderAsForm, ignoreHeaders,
+			renderAsForm, ignoreHeaders, acrossPagesRemoveQueue = HxTableDefaults.acrossPagesRemoveQueue,
 
 			sortPopupZIndex, sortPopupGapToEdge, filterPopupZIndex, filterPopupGapToEdge,
 
@@ -101,9 +102,11 @@ export const HxTableInner =
 			rowIndex, nestedRowHover, nestedRowIndependentHover, columnGridLines, rowGridLines, stripeRow,
 			columns, fixedStartColumns, fixedEndColumns, renderAsForm, ignoreHeaders,
 			noDataKey,
-			pagination, renderPrepare
+			pagination, renderPrepare, acrossPagesRemoveQueue
 		};
-		const footerProps: HxTableFooterProps<T, PT> = {$model, $field, pagination};
+		const footerProps: HxTableFooterProps<T, PT> = {
+			$model, $field, renderAsForm, pagination, buttons, footerLayout
+		};
 		const criteriaGuardProps: HxTableCriteriaGuardProps<T, PT> = {
 			$model, $field,
 			pagination, sortColumns, filterColumns, fuzzyFilter

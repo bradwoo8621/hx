@@ -44,7 +44,7 @@ const computePaginationData = (
 };
 
 export const readPaginationData = <T extends object>(
-	options: Pick<HxPaginationProps<T>, '$model' | '$field' | 'read'> & WithRequired<HxPaginationProps<T>, 'allowedPageSizes'>,
+	options: Pick<HxPaginationProps<T>, | '$model' | '$field' | 'read'> & WithRequired<HxPaginationProps<T>, 'allowedPageSizes'>,
 	context: HxContext
 ): WithRequired<HxPaginationData, 'pageSize' | 'totalPages'> => {
 	const {$model, $field, read, allowedPageSizes} = options;
@@ -61,7 +61,7 @@ export const readPaginationData = <T extends object>(
 
 export const writePaginationData = <T extends object>(
 	data: HxPaginationData,
-	options: Pick<HxPaginationProps<T>, '$model' | '$field' | 'write'> & WithRequired<HxPaginationProps<T>, 'allowedPageSizes'>,
+	options: Pick<HxPaginationProps<T>, | '$model' | '$field' | 'write'> & WithRequired<HxPaginationProps<T>, 'allowedPageSizes'>,
 	context: HxContext
 ): void => {
 	const {$model, $field, write, allowedPageSizes} = options;

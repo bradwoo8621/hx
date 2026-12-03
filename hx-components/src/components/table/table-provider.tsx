@@ -323,6 +323,118 @@ export interface HxTableContext extends HxReactContext {
 	 * @param listener - Previously registered listener function
 	 */
 	offAskCriteriaAndDefs(listener: (callback: HxTableAskCriteriaAndDefsCallback) => void): void;
+
+	/**
+	 * Notify listeners that the rows to be removed from table
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	removeRows(rows: Array<any>): void;
+	/**
+	 * Register a listener that is notified when rows to be removed from table
+	 * @param listener - Callback function invoked when remove rows from table
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onRemoveRows(listener: (rows: Array<any>) => void): void;
+	/**
+	 * Remove a listener that is notified when rows to be removed from table
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offRemoveRows(listener: (rows: Array<any>) => void): void;
+
+	/**
+	 * Notify listeners that the rows to be added into table
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	addRows(rows: Array<any>): void;
+	/**
+	 * Register a listener that is notified when rows to be added into table
+	 * @param listener - Callback function invoked when add rows into table
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAddRows(listener: (rows: Array<any>) => void): void;
+	/**
+	 * Remove a listener that is notified when rows to be added into table
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAddRows(listener: (rows: Array<any>) => void): void;
+
+	/**
+	 * Notify listeners that rows were selected or deselected in the remove queue
+	 * @param rows - Rows whose remove queue membership changed
+	 * @param selected - Whether the rows are now queued for removal
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	selectToRemove(rows: Array<any>, selected: boolean): void;
+	/**
+	 * Register a listener that is notified when rows are selected or deselected in the remove queue
+	 * @param listener - Callback function invoked with the affected rows and their new remove queue state
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onSelectToRemove(listener: (rows: Array<any>, selected: boolean) => void): void;
+	/**
+	 * Remove a listener that is notified when rows are selected or deselected in the remove queue
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offSelectToRemove(listener: (rows: Array<any>, selected: boolean) => void): void;
+
+	/**
+	 * Ask for the rows currently queued for removal
+	 * @param callback - Callback that receives the queued rows, invoked synchronously
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askSelectedRemoveRows(callback: (rows: Array<any>) => void): void;
+	/**
+	 * Register a listener that answers ask selected remove rows requests
+	 * @param listener - Callback function that handles ask selected remove rows requests
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void;
+	/**
+	 * Remove a listener that answers ask selected remove rows requests
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void;
+
+	/**
+	 * Ask for rows on current page or all rows if no pagination
+	 * @param callback - Callback that receives the rows, invoked synchronously
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askRenderedRows(callback: (rows: Array<any>) => void): void;
+	/**
+	 * Register a listener that answers ask rendered rows requests
+	 * @param listener - Callback function that handles ask rendered rows requests
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskRenderedRows(listener: (callback: (rows: Array<any>) => void) => void): void;
+	/**
+	 * Remove a listener that answers ask rendered rows requests
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskRenderedRows(listener: (callback: (rows: Array<any>) => void) => void): void;
+
+	/**
+	 * Request data refresh
+	 * @param callback - Callback that receives whether the data was synchronized, and the error when it failed
+	 */
+	refreshData(callback: (dataSynchronized: boolean, error?: unknown) => void): void;
+
+	/**
+	 * Register a listener that applies data refresh requests
+	 * @param listener - Callback function that handles the change request and answers through its callback
+	 */
+	onRefreshData(listener: (callback: (dataSynchronized: boolean, error?: unknown) => void) => void): void;
+
+	/**
+	 * Remove a listener that applies data refresh requests
+	 * @param listener - Previously registered listener function
+	 */
+	offRefreshData(listener: (callback: (dataSynchronized: boolean, error?: unknown) => void) => void): void;
 }
 
 const Context = createHxReactContext<HxTableContext>('HxTableContext');
@@ -536,6 +648,111 @@ class HxTableContextImpl extends AbstractHxReactContext implements HxTableContex
 	/** @inheritdoc */
 	offAskCriteriaAndDefs(listener: (callback: HxTableAskCriteriaAndDefsCallback) => void): void {
 		this.off('ask-criteria-and-defs', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	removeRows(rows: Array<any>): void {
+		this.emit('delete-rows', rows);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onRemoveRows(listener: (rows: Array<any>) => void): void {
+		this.on('delete-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offRemoveRows(listener: (rows: Array<any>) => void): void {
+		this.off('delete-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	addRows(rows: Array<any>): void {
+		this.emit('add-rows', rows);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAddRows(listener: (rows: Array<any>) => void): void {
+		this.on('add-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAddRows(listener: (rows: Array<any>) => void): void {
+		this.off('add-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	selectToRemove(rows: Array<any>, selected: boolean): void {
+		this.emit('select-to-remove', rows, selected);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onSelectToRemove(listener: (rows: Array<any>, selected: boolean) => void): void {
+		this.on('select-to-remove', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offSelectToRemove(listener: (rows: Array<any>, selected: boolean) => void): void {
+		this.off('select-to-remove', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askSelectedRemoveRows(callback: (rows: Array<any>) => void): void {
+		this.emit('ask-selected-remove-rows', callback);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void {
+		this.on('ask-selected-remove-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void {
+		this.off('ask-selected-remove-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askRenderedRows(callback: (rows: Array<any>) => void): void {
+		this.emit('ask-rendered-rows', callback);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskRenderedRows(listener: (callback: (rows: Array<any>) => void) => void): void {
+		this.on('ask-rendered-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskRenderedRows(listener: (callback: (rows: Array<any>) => void) => void): void {
+		this.off('ask-rendered-rows', listener);
+	}
+
+	/** @inheritdoc */
+	refreshData(callback: (dataSynchronized: boolean, error?: unknown) => void): void {
+		this.emit('refresh-data', callback);
+	}
+
+	/** @inheritdoc */
+	onRefreshData(listener: (callback: (dataSynchronized: boolean, error?: unknown) => void) => void): void {
+		this.on('refresh-data', listener);
+	}
+
+	/** @inheritdoc */
+	offRefreshData(listener: (callback: (dataSynchronized: boolean, error?: unknown) => void) => void): void {
+		this.off('refresh-data', listener);
 	}
 }
 

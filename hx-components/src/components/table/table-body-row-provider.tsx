@@ -14,6 +14,10 @@ export interface HxTableBodyRowContext extends HxReactContext {
 	collapseNestedRow(): void;
 	/** expand the nested row of this cell's row */
 	expandNestedRow(): void;
+	/** remove this row */
+	remove(): void;
+	/** select/deselect this row to remove queue */
+	selectToRemove(selected: boolean): void;
 }
 
 const Context = createHxReactContext<HxTableBodyRowContext>('HxTableBodyRowContext');
@@ -130,6 +134,16 @@ class HxTableBodyRowContextImpl extends AbstractHxReactContext implements HxTabl
 			cellOfRow = cellOfRow.nextElementSibling as HTMLDivElement | null;
 		}
 		this.tableContext.toggleResizeMonitor(true);
+	}
+
+	/** @inheritdoc */
+	remove(): void {
+		this.tableContext.removeRows([this.cacheRef.current.rowData]);
+	}
+
+	/** @inheritdoc */
+	selectToRemove(selected: boolean): void {
+		this.tableContext.selectToRemove([this.cacheRef.current.rowData], selected);
 	}
 }
 
