@@ -79,6 +79,9 @@ const model = ERO.reactive({
 | `ignoreHeaders` | `boolean` | `false` | Skip header rendering (the first grid row is a body row) |
 | `noDataKey` | `ReactNode` | `'~HxCommon.TableNoData'` | Text or i18n key for the no-data row |
 | `pagination` | `HxTablePaginationProps<PT>` | — | Render a footer pagination bar ([see below](#pagination-sort-and-filter)) |
+| `buttons` | `HxTableButtonsProps` | — | Footer action buttons and custom content ([see below](#footer-bar)) |
+| `footerLayout` | `HxTableFooterLayout` | `'page-end'` | Footer layout: `'page-end'` puts pagination at the end and buttons at the start, `'page-start'` swaps them |
+| `acrossPagesRemoveQueue` | `boolean` | `true` | Whether the remove queue keeps rows selected on other pages; `false` keeps only the rows of the current page in the queue |
 | `sortColumns` | `HxTableSortColumns` | — | Sortable columns and their initial directions ([see below](#pagination-sort-and-filter)) |
 | `filterColumns` | `HxTableFilterColumns` | — | Filter columns and their initial values ([see below](#pagination-sort-and-filter)) |
 | `fuzzyFilter` | `HxTableFuzzyFilterMode` | `'none'` | Fuzzy filter trigger mode: `'none'` / `'enter'` / `'enter+blur'` / `'change'` ([see below](#pagination-sort-and-filter)) |
@@ -365,7 +368,22 @@ The sort popup edits an ordered column list: per-column asc/desc toggle, move up
 
 ### Footer Bar
 
-`position` places the pagination bar at the start (`'start'`) or the end (`'end'`, default) of the footer; the remaining props are forwarded to `HxPagination` ([see HxPagination](./hx-components-Pagination)), except `onPageNumberChange` / `onPageSizeChange` / `onPageChanged` — they are not accepted here and are routed through `onCriteriaChanged` instead. `keepPageNumberWhenSizeChange` (default `true`) controls the automatic page-number adjustment on a client-side page size change — `true` keeps the current page (clamped to the last page when it goes out of range), `false` always returns to page 1; the adjustment applies while `totalItems` still equals the whole data-set length (see the caveat under `renderPrepare`). In client-side mode the row index column continues across pages; in server-side mode it restarts at `1` per page. In client-side mode, `totalPages` / `totalItems` must be present in the pagination model before rendering. The footer (with or without pagination) renders only after the table layout is initialized, together with the header and body.
+`footerLayout` places the pagination bar and the action buttons on opposite sides of the footer: `'page-end'` (default) puts pagination at the end and buttons at the start, `'page-start'` swaps them. The footer renders only after the table layout is initialized, together with the header and body; when there is neither pagination nor any footer button, the footer is hidden.
+
+The pagination props are forwarded to `HxPagination` ([see HxPagination](./hx-components-Pagination)), except `onPageNumberChange` / `onPageSizeChange` / `onPageChanged` — they are not accepted here and are routed through `onCriteriaChanged` instead. `keepPageNumberWhenSizeChange` (default `true`) controls the automatic page-number adjustment on a client-side page size change — `true` keeps the current page (clamped to the last page when it goes out of range), `false` always returns to page 1; the adjustment applies while `totalItems` still equals the whole data-set length (see the caveat under `renderPrepare`). In client-side mode the row index column continues across pages; in server-side mode it restarts at `1` per page. In client-side mode, `totalPages` / `totalItems` must be present in the pagination model before rendering.
+
+`buttons` opts into the built-in actions; each one renders only when enabled (and any two or more are grouped in a button bar):
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `addInlineRow` | `boolean \| () => object` | Adds one row to the model — an empty object, or the object returned by the factory — and renders it in place |
+| `removeSelectedRows` | `boolean` | Removes the rows in the remove queue |
+| `removeRenderedRows` | `boolean` | Removes the rows currently rendered (the current page) |
+| `removeAllRows` | `boolean` | Clears the model |
+| `custom` | `ReactNode` | Extra content rendered next to the built-in buttons |
+| `addInlineRowKey` / `removeSelectedRowsKey` / `removeRenderedRowsKey` / `removeAllRowsKey` | `ReactNode` | i18n key or node for each button label; the global defaults live in `HxTableDefaults` and `configHxTable` |
+
+The rows selected for removal live in a table-level remove queue exposed through `HxTableContext`: `selectToRemove(rows, selected)`, `askSelectedRemoveRows(callback)` and `askRenderedRows(callback)`. `HxTableBodyRowContext` exposes `selectToRemove(selected)` and `remove()` for content rendered inside a row. The queue is pruned to the current data set whenever it is asked for; `acrossPagesRemoveQueue` additionally decides whether rows selected on other pages stay in it or only the rows of the current page do.
 
 ## Row Hover
 
@@ -406,5 +424,5 @@ All standard `<div>` events forwarded via `HxHtmlElementProps`.
 
 ```ts
 import { configHxTable } from '@hx/components';
-configHxTable({ rowIndex: true, rowIndexMinWidth: 48, nestedRowOperatorWidth: 32, borderRadius: 'sm', paginationPosition: 'end' });
+configHxTable({ rowIndex: true, rowIndexMinWidth: 48, nestedRowOperatorWidth: 32, borderRadius: 'sm', footerLayout: 'page-end' });
 ```

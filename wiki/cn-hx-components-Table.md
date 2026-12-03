@@ -79,6 +79,9 @@ const model = ERO.reactive({
 | `ignoreHeaders` | `boolean` | `false` | 跳过表头渲染(网格第一行为数据行) |
 | `noDataKey` | `ReactNode` | `'~HxCommon.TableNoData'` | 无数据行的文本或 i18n key |
 | `pagination` | `HxTablePaginationProps<PT>` | — | 在表脚渲染分页条([见下文](#分页排序与筛选)) |
+| `buttons` | `HxTableButtonsProps` | — | 表脚操作按钮与自定义内容([见下文](#表脚)) |
+| `footerLayout` | `HxTableFooterLayout` | `'page-end'` | 表脚布局:`'page-end'` 分页条在末尾、按钮在起始;`'page-start'` 互换 |
+| `acrossPagesRemoveQueue` | `boolean` | `true` | 移除队列是否保留在其他页选中的行;`false` 时队列只保留当前页的行 |
 | `sortColumns` | `HxTableSortColumns` | — | 可排序列及其初始方向([见下文](#分页排序与筛选)) |
 | `filterColumns` | `HxTableFilterColumns` | — | 筛选列及其初始值([见下文](#分页排序与筛选)) |
 | `fuzzyFilter` | `HxTableFuzzyFilterMode` | `'none'` | 模糊筛选触发模式:`'none'` / `'enter'` / `'enter+blur'` / `'change'`([见下文](#分页排序与筛选)) |
@@ -363,9 +366,24 @@ const model = ERO.reactive({
 | `filterPopupConfirmKey` / `filterPopupCancelKey` / `filterPopupClearKey` | `Apply` / `Discard` / `Clear` 对应键 | 筛选弹层底部按钮 |
 | `clearCriteriaKey` | `'~HxCommon.TableClearCriteria'` | 已应用条件行的清除按钮 |
 
-### 表脚分页条
+### 表脚
 
-`position` 控制分页条位于表脚起始(`'start'`)或末尾(`'end'`,默认);其余 props 透传给 `HxPagination`([参见 HxPagination](./cn-hx-components-Pagination)),但 `onPageNumberChange` / `onPageSizeChange` / `onPageChanged` 不被接受 —— 它们统一经由 `onCriteriaChanged` 处理。`keepPageNumberWhenSizeChange`(默认 `true`)控制客户端每页条数变化时页码的自动调整 —— `true` 保持当前页(越界时钳到最后一页),`false` 一律回到第 1 页;自动调整只在 `totalItems` 仍等于全量数据长度时适用(注意事项见 `renderPrepare` 一节)。客户端模式下行号列跨页连续编号;服务端模式下每页从 `1` 重新开始。客户端模式下,渲染前必须在分页模型中提供 `totalPages` / `totalItems`。表脚(无论是否分页)与表头、表体一样,在表格布局初始化完成后统一开始渲染。
+`footerLayout` 控制分页条与操作按钮分别位于表脚的哪一侧:`'page-end'`(默认)分页条在末尾、按钮在起始;`'page-start'` 互换。表脚与表头、表体一样,在表格布局初始化完成后统一开始渲染;既没有分页也没有任何表脚按钮时不渲染。
+
+分页 props 透传给 `HxPagination`([参见 HxPagination](./cn-hx-components-Pagination)),但 `onPageNumberChange` / `onPageSizeChange` / `onPageChanged` 不被接受 —— 它们统一经由 `onCriteriaChanged` 处理。`keepPageNumberWhenSizeChange`(默认 `true`)控制客户端每页条数变化时页码的自动调整 —— `true` 保持当前页(越界时钳到最后一页),`false` 一律回到第 1 页;自动调整只在 `totalItems` 仍等于全量数据长度时适用(注意事项见 `renderPrepare` 一节)。客户端模式下行号列跨页连续编号;服务端模式下每页从 `1` 重新开始。客户端模式下,渲染前必须在分页模型中提供 `totalPages` / `totalItems`。
+
+`buttons` 用于启用内置操作;每个按钮只在对应配置开启时渲染(两个及以上会归入一个按钮条):
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `addInlineRow` | `boolean \| () => object` | 向模型追加一行 —— 空对象,或工厂函数返回的对象 —— 并就地渲染 |
+| `removeSelectedRows` | `boolean` | 移除移除队列中的行 |
+| `removeRenderedRows` | `boolean` | 移除当前渲染的行(当前页) |
+| `removeAllRows` | `boolean` | 清空模型 |
+| `custom` | `ReactNode` | 与内置按钮并排渲染的额外内容 |
+| `addInlineRowKey` / `removeSelectedRowsKey` / `removeRenderedRowsKey` / `removeAllRowsKey` | `ReactNode` | 各按钮文案的 i18n key 或节点;全局默认值在 `HxTableDefaults` 中,可通过 `configHxTable` 配置 |
+
+待移除的行存放在表格级的移除队列中,通过 `HxTableContext` 暴露:`selectToRemove(rows, selected)`、`askSelectedRemoveRows(callback)` 和 `askRenderedRows(callback)`。行内容可通过 `HxTableBodyRowContext` 的 `selectToRemove(selected)` 与 `remove()` 操作自身。每次查询队列时都会按当前数据集裁剪;`acrossPagesRemoveQueue` 进一步决定其他页选中的行是保留在队列中,还是只保留当前页的行。
 
 ## 行悬停高亮
 
@@ -406,5 +424,5 @@ const model = ERO.reactive({
 
 ```ts
 import { configHxTable } from '@hx/components';
-configHxTable({ rowIndex: true, rowIndexMinWidth: 48, nestedRowOperatorWidth: 32, borderRadius: 'sm', paginationPosition: 'end' });
+configHxTable({ rowIndex: true, rowIndexMinWidth: 48, nestedRowOperatorWidth: 32, borderRadius: 'sm', footerLayout: 'page-end' });
 ```
