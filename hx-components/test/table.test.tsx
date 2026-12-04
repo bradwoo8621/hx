@@ -3,10 +3,12 @@ import {fireEvent, waitFor} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 import {
 	type HxObject,
+	HxLabel,
 	HxTable,
 	type HxTableDataCriteria,
 	type HxTableOnCriteriaChanged,
-	type HxTableProps
+	type HxTableProps,
+	useHxTable
 } from '../src';
 import {queryByDataAttr, renderWithProvider} from './test-utils';
 
@@ -19,6 +21,36 @@ const columns = (_model: unknown, _array: Array<Row>, row: Row) => [
 	{content: row.name},
 	{content: row.age}
 ];
+
+/**
+ * Field-bound cells: the row data must be the reactive row object, not the raw
+ * object written into the model, otherwise the label cannot resolve its $field.
+ */
+const fieldColumns = [
+	{content: <HxLabel $field="name"/>},
+	{content: <HxLabel $field="age"/>}
+];
+
+/**
+ * Selects its own row into the remove queue, to exercise the remove-selected action.
+ */
+const SelectRowButton = (props: { row: Row }) => {
+	const tableContext = useHxTable();
+	return <button data-hx-test-select-row=""
+	               onClick={() => tableContext.selectToRemove([props.row], true)}>select</button>;
+};
+const selectableColumns = (_model: unknown, _array: Array<Row>, row: Row) => [
+	{content: row.name},
+	{content: <SelectRowButton row={row}/>}
+];
+
+const footerOf = (container: HTMLElement): HTMLElement => {
+	return container.querySelector<HTMLElement>('[data-hx-table-footer]')!;
+};
+const footerButtonOf = (container: HTMLElement, text: string): HTMLElement | undefined => {
+	return [...container.querySelectorAll<HTMLElement>('[data-hx-table-footer] [data-hx-button]')]
+		.find(el => el.textContent?.trim() === text);
+};
 
 const sortColumnsForPopup = [
 	{key: 'name', text: 'Name', defaultMethod: 'asc' as const},
@@ -795,5 +827,229 @@ describe('HxTable', () => {
 
 		await waitFor(() => expect(queryByDataAttr(container, 'data-hx-table-toolbar')).not.toBeNull());
 		expect(document.querySelector('input[data-hx-table-toolbar-fuzzy]')).toBeNull();
+	});
+
+	describe('footer buttons and layout', () => {
+		it('renders no footer buttons or pagination when neither is configured', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}]});
+			const {container} = renderTable(model);
+			await waitFor(() => expect(footerOf(container)).not.toBeNull());
+
+			expect(footerOf(container).querySelectorAll('[data-hx-button]')).toHaveLength(0);
+			expect(container.querySelector('[data-hx-pagination]')).toBeNull();
+		});
+
+		it('adds an inline row from the footer button', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}]});
+			const {container} = renderTable(model, {
+				buttons: {addInlineRow: true, addInlineRowKey: 'add-row'}
+			});
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(2));
+
+			fireEvent.click(footerButtonOf(container, 'add-row')!);
+
+			await waitFor(() => expect(model.rows?.length).toBe(2));
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(4));
+		});
+
+		it('renders field-bound cells for an added row', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}]});
+			const {container} = renderWithProvider(
+				<HxTable $model={model} $field="rows" headers={headers}
+				         columns={fieldColumns as never}
+				         buttons={{addInlineRow: () => ({name: 'Grace', age: 40}), addInlineRowKey: 'add-row'}}/>
+			);
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(2));
+			expect(queryByDataAttr(container, 'data-hx-table')!.textContent).toContain('Ada');
+
+			fireEvent.click(footerButtonOf(container, 'add-row')!);
+
+			await waitFor(() => expect(model.rows?.length).toBe(2));
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(4));
+			// both the existing row and the added row must resolve their $field against a reactive row object
+			const text = queryByDataAttr(container, 'data-hx-table')!.textContent ?? '';
+			expect(text).toContain('Ada');
+			expect(text).toContain('Grace');
+		});
+
+		it('adds an inline row created by the factory', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}]});
+			const {container} = renderTable(model, {
+				buttons: {addInlineRow: () => ({name: 'Grace', age: 40}), addInlineRowKey: 'add-row'}
+			});
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(2));
+
+			fireEvent.click(footerButtonOf(container, 'add-row')!);
+
+			await waitFor(() => expect(model.rows?.length).toBe(2));
+			await waitFor(() => expect(queryByDataAttr(container, 'data-hx-table')!.textContent).toContain('Grace'));
+		});
+
+		it('removes the rendered rows', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}, {name: 'Grace', age: 40}]});
+			const {container} = renderTable(model, {
+				buttons: {removeRenderedRows: true, removeRenderedRowsKey: 'remove-rendered'}
+			});
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(4));
+
+			fireEvent.click(footerButtonOf(container, 'remove-rendered')!);
+
+			await waitFor(() => expect(queryByDataAttr(container, 'data-hx-table-body-no-data-cell')).not.toBeNull());
+			expect(model.rows == null).toBe(true);
+		});
+
+		it('removes the selected rows from the remove queue', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}, {name: 'Grace', age: 40}]});
+			const {container} = renderWithProvider(
+				<HxTable $model={model} $field="rows" headers={headers} columns={selectableColumns as never}
+				         buttons={{removeSelectedRows: true, removeSelectedRowsKey: 'remove-selected'}}/>
+			);
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-test-select-row]')).toHaveLength(2));
+
+			container.querySelectorAll<HTMLElement>('[data-hx-test-select-row]').forEach(el => fireEvent.click(el));
+			fireEvent.click(footerButtonOf(container, 'remove-selected')!);
+
+			await waitFor(() => expect(queryByDataAttr(container, 'data-hx-table-body-no-data-cell')).not.toBeNull());
+			expect(model.rows == null).toBe(true);
+		});
+
+		it('removes an added row selected during interim when the queue is current-page only', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}, {name: 'Grace', age: 40}]});
+			const {container} = renderTable(model, {
+				columns: selectableColumns as never,
+				acrossPagesRemoveQueue: false,
+				buttons: {
+					addInlineRow: () => ({name: 'Added', age: 1}), addInlineRowKey: 'add',
+					removeSelectedRows: true, removeSelectedRowsKey: 'remove-selected'
+				}
+			});
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-test-select-row]')).toHaveLength(2));
+
+			fireEvent.click(footerButtonOf(container, 'add')!);
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-test-select-row]')).toHaveLength(3));
+
+			// select the added row only
+			fireEvent.click([...container.querySelectorAll<HTMLElement>('[data-hx-test-select-row]')][2]!);
+			fireEvent.click(footerButtonOf(container, 'remove-selected')!);
+
+			await waitFor(() => expect(model.rows?.length).toBe(2));
+			expect(model.rows?.some(row => row.name === 'Added')).toBe(false);
+		});
+
+		it('drops other pages selections from a current-page-only remove queue', async () => {
+			const rows = Array.from({length: 12}, (_, index) => ({name: `R${index + 1}`, age: 20 + index}));
+			const model = reactive<TableModel>({
+				rows,
+				pagination: {pageNumber: 1, pageSize: 5, totalPages: 3, totalItems: 12}
+			});
+			const {container} = renderWithProvider(
+				<HxTable $model={model} $field="rows" headers={headers} columns={selectableColumns as never}
+				         pagination={{$model: model, $field: 'pagination', allowedPageSizes: [5]}}
+				         acrossPagesRemoveQueue={false}
+				         buttons={{removeSelectedRows: true, removeSelectedRowsKey: 'remove-selected'}}/>
+			);
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-test-select-row]')).toHaveLength(5));
+
+			// select R1 on page 1
+			fireEvent.click([...container.querySelectorAll<HTMLElement>('[data-hx-test-select-row]')][0]!);
+			fireEvent.click(container.querySelector<HTMLElement>('[data-hx-pagination-next-page]')!);
+			await waitFor(() =>
+				expect(container.querySelector<HTMLElement>('[data-hx-table-body-cell]')?.textContent).toBe('R6')
+			);
+
+			// select R6 on page 2, then remove: the page 1 selection must be dropped
+			fireEvent.click([...container.querySelectorAll<HTMLElement>('[data-hx-test-select-row]')][0]!);
+			fireEvent.click(footerButtonOf(container, 'remove-selected')!);
+
+			await waitFor(() => expect(model.rows?.length).toBe(11));
+			expect(model.rows?.some(row => row.name === 'R1')).toBe(true);
+			expect(model.rows?.some(row => row.name === 'R6')).toBe(false);
+		});
+
+		it('removes all rows and emits a refresh-data criteria change', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}]});
+			const onCriteriaChanged = vi.fn<HxTableOnCriteriaChanged<TableModel>>(async () => (void 0));
+			const {container} = renderTable(model, {
+				buttons: {removeAllRows: true, removeAllRowsKey: 'remove-all'},
+				onCriteriaChanged
+			});
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(2));
+
+			fireEvent.click(footerButtonOf(container, 'remove-all')!);
+
+			await waitFor(() => expect(model.rows == null).toBe(true));
+			await waitFor(() => expect(queryByDataAttr(container, 'data-hx-table-body-no-data-cell')).not.toBeNull());
+			expect(onCriteriaChanged).toHaveBeenCalledWith(
+				expect.anything(), expect.objectContaining({type: 'refresh-data'}), expect.anything());
+		});
+
+		it('places pagination at the end and buttons at the start by default', async () => {
+			const model = reactive<TableModel>({
+				rows: [{name: 'Ada', age: 36}],
+				pagination: {pageNumber: 1, pageSize: 5, totalPages: 1, totalItems: 1}
+			});
+			const {container} = renderTable(model, {
+				buttons: {removeAllRows: true, removeAllRowsKey: 'remove-all'},
+				pagination: {$model: model, $field: 'pagination', allowedPageSizes: [5]}
+			});
+			await waitFor(() => expect(container.querySelector('[data-hx-pagination]')).not.toBeNull());
+			await waitFor(() => expect(footerButtonOf(container, 'remove-all')).not.toBeUndefined());
+
+			const pagination = container.querySelector<HTMLElement>('[data-hx-pagination]')!;
+			expect(pagination.getAttribute('data-hx-grid-cell-col')).toBe('3');
+			const buttonGroup = [...footerOf(container).children]
+				.find(el => el.querySelector('[data-hx-button]') != null)!;
+			expect(buttonGroup.getAttribute('data-hx-grid-cell-col')).toBe('1');
+		});
+
+		it('swaps pagination and buttons for the page-start layout', async () => {
+			const model = reactive<TableModel>({
+				rows: [{name: 'Ada', age: 36}],
+				pagination: {pageNumber: 1, pageSize: 5, totalPages: 1, totalItems: 1}
+			});
+			const {container} = renderTable(model, {
+				footerLayout: 'page-start',
+				buttons: {removeAllRows: true, removeAllRowsKey: 'remove-all'},
+				pagination: {$model: model, $field: 'pagination', allowedPageSizes: [5]}
+			});
+			await waitFor(() => expect(container.querySelector('[data-hx-pagination]')).not.toBeNull());
+			await waitFor(() => expect(footerButtonOf(container, 'remove-all')).not.toBeUndefined());
+
+			const pagination = container.querySelector<HTMLElement>('[data-hx-pagination]')!;
+			expect(pagination.getAttribute('data-hx-grid-cell-col')).toBe('1');
+			const buttonGroup = [...footerOf(container).children]
+				.find(el => el.querySelector('[data-hx-button]') != null)!;
+			expect(buttonGroup.getAttribute('data-hx-grid-cell-col')).toBe('3');
+		});
+
+		it('highlights the whole row on mouse enter', async () => {
+			const model = reactive<TableModel>({rows: [{name: 'Ada', age: 36}]});
+			const {container} = renderTable(model);
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(2));
+
+			fireEvent.mouseEnter(container.querySelector<HTMLElement>('[data-hx-table-body-cell]')!);
+
+			expect(container.querySelectorAll('[data-hx-hover]').length).toBeGreaterThan(0);
+		});
+
+		it('renders array data as standard rows without row hover for renderAsForm', async () => {
+			const model = reactive({rows: [{name: 'Ada', age: 36}]});
+			const {container} = renderWithProvider(
+				<HxTable $model={model} $field="rows" headers={headers} columns={columns as never} renderAsForm/>
+			);
+			await waitFor(() => expect(container.querySelectorAll('[data-hx-table-body-cell]')).toHaveLength(2));
+
+			fireEvent.mouseEnter(container.querySelector<HTMLElement>('[data-hx-table-body-cell]')!);
+
+			expect(container.querySelector('[data-hx-hover]')).toBeNull();
+		});
+
+		it('renders the no-data row for renderAsForm when the value is null', async () => {
+			const model = reactive<{ row?: Row }>({});
+			const {container} = renderWithProvider(
+				<HxTable $model={model} $field="row" headers={headers} columns={columns as never} renderAsForm/>
+			);
+			await waitFor(() => expect(queryByDataAttr(container, 'data-hx-table-body-no-data-cell')).not.toBeNull());
+		});
 	});
 });

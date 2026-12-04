@@ -6,6 +6,9 @@ import {type HxTableBodyContext, useHxTableBody} from './table-body-provider';
 import {type HxTableContext, useHxTable} from './table-provider';
 
 export interface HxTableBodyRowContext extends HxReactContext {
+	/** return the row data */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	rowData(): any;
 	/** return whether the row this cell belongs to has a nested row */
 	hasNestedRow(): boolean;
 	/** return whether the nested row of this cell's row is expanded */
@@ -18,6 +21,12 @@ export interface HxTableBodyRowContext extends HxReactContext {
 	remove(): void;
 	/** select/deselect this row to remove queue */
 	selectToRemove(selected: boolean): void;
+	/** check this row is selected to remove or not */
+	isSelectedToRemove(callback: (selected: boolean) => void): void;
+	/** select/deselect this row to given category */
+	selectToCategory(name: string, selected: boolean): void;
+	/** check this row is selected to category or not */
+	isSelectedToCategory(name: string, callback: (selected: boolean) => void): void;
 }
 
 const Context = createHxReactContext<HxTableBodyRowContext>('HxTableBodyRowContext');
@@ -44,6 +53,11 @@ class HxTableBodyRowContextImpl extends AbstractHxReactContext implements HxTabl
 		this.bodyContext = bodyContext;
 		this.cacheRef = cacheRef;
 		this.bodyStartRef = bodyStartRef;
+	}
+
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	rowData(): any {
+		return this.cacheRef.current.rowData;
 	}
 
 	/** @inheritdoc */
@@ -144,6 +158,21 @@ class HxTableBodyRowContextImpl extends AbstractHxReactContext implements HxTabl
 	/** @inheritdoc */
 	selectToRemove(selected: boolean): void {
 		this.tableContext.selectToRemove([this.cacheRef.current.rowData], selected);
+	}
+
+	/** @inheritdoc */
+	isSelectedToRemove(callback: (selected: boolean) => void): void {
+		this.tableContext.askIfRowIsSelectedToRemove(this.cacheRef.current.rowData, callback);
+	}
+
+	/** @inheritdoc */
+	selectToCategory(name: string, selected: boolean): void {
+		this.tableContext.selectToCategory([this.cacheRef.current.rowData], name, selected);
+	}
+
+	/** @inheritdoc */
+	isSelectedToCategory(name: string, callback: (selected: boolean) => void): void {
+		this.tableContext.askIfRowIsSelectedToCategory(this.cacheRef.current.rowData, name, callback);
 	}
 }
 

@@ -3,7 +3,7 @@ import {ERO} from '@hx/data';
 import React, {isValidElement} from 'react';
 import {DOMUtils, HxConsole} from '../../utils';
 import {HxButton} from '../button';
-import {HxButtonBar} from '../button-bar';
+import {HxCompactButtonBar} from '../button-bar';
 import {HxFlex} from '../flex';
 import {HxTableDefaults} from './defaults';
 import {useHxTable} from './table-provider';
@@ -53,7 +53,9 @@ export const HxTableFooterButtons =
 			const newRow = typeof addInlineRow === 'function' ? addInlineRow() : {};
 			// data must be undefined/null/array
 			data = data == null ? [newRow] : [...data, newRow];
-			ERO.setValueSilent($model, $field, data, 'mute-leaf');
+			ERO.setValueSilent($model, $field, data, 'mute-all');
+			// make sure data is reactive object
+			data = ERO.getValue($model, $field);
 			// use the reactive row object to trigger add rows event
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			tableContext.addRows([data[(data as Array<any>).length - 1]]);
@@ -88,14 +90,14 @@ export const HxTableFooterButtons =
 			if (data?.length === 0) {
 				data = (void 0);
 			}
-			ERO.setValueSilent($model, $field, data, 'mute-leaf');
+			ERO.setValueSilent($model, $field, data, 'mute-all');
 			return true;
 		};
 
 		const onRemoveSelectedRowsClick = async () => {
 			tableContext.askRenderedRows(renderedRows => {
 				// selected rows might be across pages, catch the rendered rows first
-				tableContext.askSelectedRemoveRows(rows => {
+				tableContext.askSelectedToRemoveRows(rows => {
 					if (removeRowsFromModel(rows)) {
 						// if the removed rows has any beyonds the rendered rows,
 						// trigger the table body repaint.
@@ -133,7 +135,7 @@ export const HxTableFooterButtons =
 				}
 			}
 
-			ERO.setValueSilent($model, $field, (void 0), 'mute-leaf');
+			ERO.setValueSilent($model, $field, (void 0), 'mute-all');
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
 			tableContext.refreshData((_dataSynchronized, _error) => {
 				// trigger anyway
@@ -168,17 +170,13 @@ export const HxTableFooterButtons =
 			return <HxFlex $model={$model} gCol={3}>
 				{DOMUtils.interposeToChildren({$model}, custom)}
 				{shouldUseButtonBar
-					? <HxButtonBar>
-						{predefinedButtons.reverse()}
-					</HxButtonBar>
+					? <HxCompactButtonBar leading={predefinedButtons.reverse()}/>
 					: predefinedButtons}
 			</HxFlex>;
 		} else {
 			return <HxFlex $model={$model} gCol={1}>
 				{shouldUseButtonBar
-					? <HxButtonBar>
-						{predefinedButtons}
-					</HxButtonBar>
+					? <HxCompactButtonBar leading={predefinedButtons}/>
 					: predefinedButtons}
 				{DOMUtils.interposeToChildren({$model}, custom)}
 			</HxFlex>;

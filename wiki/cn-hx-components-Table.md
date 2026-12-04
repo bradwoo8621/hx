@@ -383,7 +383,14 @@ const model = ERO.reactive({
 | `custom` | `ReactNode` | 与内置按钮并排渲染的额外内容 |
 | `addInlineRowKey` / `removeSelectedRowsKey` / `removeRenderedRowsKey` / `removeAllRowsKey` | `ReactNode` | 各按钮文案的 i18n key 或节点;全局默认值在 `HxTableDefaults` 中,可通过 `configHxTable` 配置 |
 
-待移除的行存放在表格级的移除队列中,通过 `HxTableContext` 暴露:`selectToRemove(rows, selected)`、`askSelectedRemoveRows(callback)` 和 `askRenderedRows(callback)`。行内容可通过 `HxTableBodyRowContext` 的 `selectToRemove(selected)` 与 `remove()` 操作自身。每次查询队列时都会按当前数据集裁剪;`acrossPagesRemoveQueue` 进一步决定其他页选中的行是保留在队列中,还是只保留当前页的行。
+待移除的行存放在表格级的移除队列中,通过 `HxTableContext` 暴露:`selectToRemove(rows, selected)`、`askSelectedToRemoveRows(callback)`、`askIfRowIsSelectedToRemove(row, callback)` 和 `askRenderedRows(callback)`。行内容可通过 `HxTableBodyRowContext` 的 `selectToRemove(selected)`、`isSelectedToRemove(callback)`、`rowData()` 与 `remove()` 操作自身。每次查询队列时都会按当前数据集裁剪;`acrossPagesRemoveQueue` 进一步决定其他页选中的行是保留在队列中,还是只保留当前页的行。
+
+行选择和表头选择控件以预置组件形式提供,直接放进 `columns` / `headers` 使用:
+
+- `HxTableRowSelectToRemoveQueue` —— 行单元格里的复选框,切换该行是否在移除队列中;`HxTableRowSelectToCategory({name})` 用于指定分类。
+- `HxTableHeaderSelectToRemoveQueue` —— 选择列的表头全选复选框,覆盖当前页的行;行选择、增删、翻页后会自动重新推导状态。`HxTableHeaderSelectToCategory({name})` 用于指定分类。
+
+命名分类通过 `HxTableContext` 暴露:`selectToCategory(rows, name, selected)`、`askIfRowIsSelectedToCategory(row, name, callback)`、`askSelectedRowsOfCategory(name, callback)` 和 `clearRowsOfCategory(name?)`;`HxTableBodyRowContext` 提供作用于当前行的同名能力。
 
 ## 行悬停高亮
 

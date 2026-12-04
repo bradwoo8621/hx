@@ -383,7 +383,14 @@ The pagination props are forwarded to `HxPagination` ([see HxPagination](./hx-co
 | `custom` | `ReactNode` | Extra content rendered next to the built-in buttons |
 | `addInlineRowKey` / `removeSelectedRowsKey` / `removeRenderedRowsKey` / `removeAllRowsKey` | `ReactNode` | i18n key or node for each button label; the global defaults live in `HxTableDefaults` and `configHxTable` |
 
-The rows selected for removal live in a table-level remove queue exposed through `HxTableContext`: `selectToRemove(rows, selected)`, `askSelectedRemoveRows(callback)` and `askRenderedRows(callback)`. `HxTableBodyRowContext` exposes `selectToRemove(selected)` and `remove()` for content rendered inside a row. The queue is pruned to the current data set whenever it is asked for; `acrossPagesRemoveQueue` additionally decides whether rows selected on other pages stay in it or only the rows of the current page do.
+The rows selected for removal live in a table-level remove queue exposed through `HxTableContext`: `selectToRemove(rows, selected)`, `askSelectedToRemoveRows(callback)`, `askIfRowIsSelectedToRemove(row, callback)` and `askRenderedRows(callback)`. `HxTableBodyRowContext` exposes `selectToRemove(selected)`, `isSelectedToRemove(callback)`, `rowData()` and `remove()` for content rendered inside a row. The queue is pruned to the current data set whenever it is asked for; `acrossPagesRemoveQueue` additionally decides whether rows selected on other pages stay in it or only the rows of the current page do.
+
+Row and header selection controls are provided as predefined components, meant to be used directly in `columns` / `headers`:
+
+- `HxTableRowSelectToRemoveQueue` — a checkbox for a row cell that toggles that row's remove-queue membership; `HxTableRowSelectToCategory({name})` does the same for a named category.
+- `HxTableHeaderSelectToRemoveQueue` — a select-all checkbox for the selection column header, covering the rows of the current page; it re-derives its state when rows are selected, added, removed or the page changes. `HxTableHeaderSelectToCategory({name})` mirrors it for a category.
+
+Named categories are exposed through `HxTableContext` as `selectToCategory(rows, name, selected)`, `askIfRowIsSelectedToCategory(row, name, callback)`, `askSelectedRowsOfCategory(name, callback)` and `clearRowsOfCategory(name?)`; `HxTableBodyRowContext` exposes the same set scoped to the current row.
 
 ## Row Hover
 

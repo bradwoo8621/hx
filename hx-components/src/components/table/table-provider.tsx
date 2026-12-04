@@ -385,19 +385,117 @@ export interface HxTableContext extends HxReactContext {
 	 * @param callback - Callback that receives the queued rows, invoked synchronously
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	askSelectedRemoveRows(callback: (rows: Array<any>) => void): void;
+	askSelectedToRemoveRows(callback: (rows: Array<any>) => void): void;
 	/**
 	 * Register a listener that answers ask selected remove rows requests
 	 * @param listener - Callback function that handles ask selected remove rows requests
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	onAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void;
+	onAskSelectedToRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void;
 	/**
 	 * Remove a listener that answers ask selected remove rows requests
 	 * @param listener - Previously registered listener function
 	 */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	offAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void;
+	offAskSelectedToRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void;
+
+	/**
+	 * Ask for the row currently queued for removal
+	 * @param row - Row data
+	 * @param callback - Callback that receives the queued rows, invoked synchronously
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askIfRowIsSelectedToRemove(row: any, callback: (selected: boolean) => void): void;
+	/**
+	 * Register a listener that answers ask the row is queued for removal requests
+	 * @param listener - Callback function that handles ask the row is queued for removal requests
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskIfRowIsSelectedToRemove(listener: (row: any, callback: (selected: boolean) => void) => void): void;
+	/**
+	 * Remove a listener that answers ask the row is queued for removal requests
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskIfRowIsSelectedToRemove(listener: (row: any, callback: (selected: boolean) => void) => void): void;
+
+	/**
+	 * Notify listeners that rows were selected or deselected in the category
+	 * @param rows - Rows whose category membership changed
+	 * @param name - Category name
+	 * @param selected - Whether the rows are now in the category
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	selectToCategory(rows: Array<any>, name: string, selected: boolean): void;
+	/**
+	 * Register a listener that is notified when rows are selected or deselected in the category
+	 * @param listener - Callback function invoked with the affected rows, the category name and their new category state
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onSelectToCategory(listener: (rows: Array<any>, name: string, selected: boolean) => void): void;
+	/**
+	 * Remove a listener that is notified when rows are selected or deselected in the category
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offSelectToCategory(listener: (rows: Array<any>, name: string, selected: boolean) => void): void;
+
+	/**
+	 * Ask for the row currently selected in category
+	 * @param row - Row data
+	 * @param name - Category name
+	 * @param callback - Callback that receives whether the row is currently in the category, invoked synchronously
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askIfRowIsSelectedToCategory(row: any, name: string, callback: (selected: boolean) => void): void;
+	/**
+	 * Register a listener that answers ask the row is selected in category requests
+	 * @param listener - Callback function that handles ask the row is selected in category requests
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskIfRowIsSelectedToCategory(listener: (row: any, name: string, callback: (selected: boolean) => void) => void): void;
+	/**
+	 * Remove a listener that answers ask the row is selected in category
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskIfRowIsSelectedToCategory(listener: (row: any, name: string, callback: (selected: boolean) => void) => void): void;
+
+	/**
+	 * Notify listeners that the rows selected in the category should be cleared
+	 * @param name - Category name, or all categories when name ignored
+	 */
+	clearRowsOfCategory(name?: string): void;
+	/**
+	 * Register a listener that is notified when the rows selected in the category should be cleared
+	 * @param listener - Callback function invoked with the category name to clear, or all categories when omitted
+	 */
+	onClearRowsOfCategory(listener: (name?: string) => void): void;
+	/**
+	 * Remove a listener that is notified when clear the rows are selected in the category
+	 * @param listener - Previously registered listener function
+	 */
+	offClearRowsOfCategory(listener: (name?: string) => void): void;
+
+	/**
+	 * Ask for the rows currently of category
+	 * @param name - Category name
+	 * @param callback - Callback that receives the queued rows, invoked synchronously
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askSelectedRowsOfCategory(name: string, callback: (rows: Array<any>) => void): void;
+	/**
+	 * Register a listener that answers ask selected rows of category requests
+	 * @param listener - Callback function that handles ask selected rows of category requests
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskSelectedRowsOfCategory(listener: (name: string, callback: (rows: Array<any>) => void) => void): void;
+	/**
+	 * Remove a listener that answers ask selected rows of category requests
+	 * @param listener - Previously registered listener function
+	 */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskSelectedRowsOfCategory(listener: (name: string, callback: (rows: Array<any>) => void) => void): void;
 
 	/**
 	 * Ask for rows on current page or all rows if no pagination
@@ -706,20 +804,107 @@ class HxTableContextImpl extends AbstractHxReactContext implements HxTableContex
 
 	/** @inheritdoc */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	askSelectedRemoveRows(callback: (rows: Array<any>) => void): void {
+	askSelectedToRemoveRows(callback: (rows: Array<any>) => void): void {
 		this.emit('ask-selected-remove-rows', callback);
 	}
 
 	/** @inheritdoc */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	onAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void {
+	onAskSelectedToRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void {
 		this.on('ask-selected-remove-rows', listener);
 	}
 
 	/** @inheritdoc */
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	offAskSelectedRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void {
+	offAskSelectedToRemoveRows(listener: (callback: (rows: Array<any>) => void) => void): void {
 		this.off('ask-selected-remove-rows', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askIfRowIsSelectedToRemove(row: any, callback: (selected: boolean) => void): void {
+		this.emit('if-row-is-selected-to-remove', row, callback);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskIfRowIsSelectedToRemove(listener: (row: any, callback: (selected: boolean) => void) => void): void {
+		this.on('if-row-is-selected-to-remove', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskIfRowIsSelectedToRemove(listener: (row: any, callback: (selected: boolean) => void) => void): void {
+		this.off('if-row-is-selected-to-remove', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	selectToCategory(rows: Array<any>, name: string, selected: boolean): void {
+		this.emit('select-to-category', rows, name, selected);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onSelectToCategory(listener: (rows: Array<any>, name: string, selected: boolean) => void): void {
+		this.on('select-to-category', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offSelectToCategory(listener: (rows: Array<any>, name: string, selected: boolean) => void): void {
+		this.off('select-to-category', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askIfRowIsSelectedToCategory(row: any, name: string, callback: (selected: boolean) => void): void {
+		this.emit('if-row-is-selected-to-category', row, name, callback);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskIfRowIsSelectedToCategory(listener: (row: any, name: string, callback: (selected: boolean) => void) => void): void {
+		this.on('if-row-is-selected-to-category', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskIfRowIsSelectedToCategory(listener: (row: any, name: string, callback: (selected: boolean) => void) => void): void {
+		this.off('if-row-is-selected-to-category', listener);
+	}
+
+	/** @inheritdoc */
+	clearRowsOfCategory(name?: string): void {
+		this.emit('clear-rows-of-category', name);
+	}
+
+	/** @inheritdoc */
+	onClearRowsOfCategory(listener: (name?: string) => void): void {
+		this.on('clear-rows-of-category', listener);
+	}
+
+	/** @inheritdoc */
+	offClearRowsOfCategory(listener: (name?: string) => void): void {
+		this.off('clear-rows-of-category', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	askSelectedRowsOfCategory(name: string, callback: (rows: Array<any>) => void): void {
+		this.emit('ask-selected-rows-of-category', name, callback);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	onAskSelectedRowsOfCategory(listener: (name: string, callback: (rows: Array<any>) => void) => void): void {
+		this.on('ask-selected-rows-of-category', listener);
+	}
+
+	/** @inheritdoc */
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	offAskSelectedRowsOfCategory(listener: (name: string, callback: (rows: Array<any>) => void) => void): void {
+		this.off('ask-selected-rows-of-category', listener);
 	}
 
 	/** @inheritdoc */

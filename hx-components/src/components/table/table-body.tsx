@@ -1,7 +1,10 @@
-import {ERO} from '@hx/data';
+import {ERO, type ModelPath} from '@hx/data';
 // @ts-expect-error import React
 import React, {type MouseEvent, useEffect, useRef, useState} from 'react';
 import {useHxContext, useHxHierarchyBound} from '../../contexts';
+import {useFuncResultRef} from '../../hooks';
+import type {HxDataPath, HxObject} from '../../types';
+import {random10} from '../../utils';
 import {type HxPaginationData, readPaginationData, writePaginationData} from '../pagination';
 import {HxPaginationDefaults} from '../pagination/defaults';
 import {HxTableDefaults} from './defaults';
@@ -46,38 +49,323 @@ interface HxTableBodyState {
 	rowCount?: number;
 }
 
-interface HxTableBodyInterimRef {
-	/** rows last rendered */
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	lastRenderedRows: Array<any>;
-	/** row index offset last rendered */
-	lastRenderedRowIndexOffset: number;
-	/** there is interim add/remove rows or not */
-	inflight: boolean;
-	/** interim add rows */
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	addedRows: Array<any>;
-	/** interim remove rows */
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	removedRows: Array<any>;
-	/** rows selected to remove queue */
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	selectedToRemoveRows: Array<any>;
-}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type RowData = any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type RevokedRowData = any;
+type RowId = string;
+
+const getAllData = <T extends object>($model: HxObject<T>, $field: ModelPath<T> | HxDataPath, renderAsForm?: boolean): Array<RowData> => {
+	const data = ERO.getValue($model, $field);
+	if (renderAsForm) {
+		if (data != null && !Array.isArray(data)) {
+			// convert data to an array when render as form.
+			// in this case, never use pagination, unpredicated error occurred, no test covered.
+			return [data];
+		} else {
+			// otherwise, treated as standard
+			return data ?? [];
+		}
+	} else {
+		return data ?? [];
+	}
+};
+
+const createRowDataIdRef = () => {
+	const map = new Map<RevokedRowData, RowId>();
+	const ids = new Map<RowId, true>();
+	const get = (rowData: RowData) => {
+		const revoked = ERO.revoke(rowData);
+		let id = map.get(revoked);
+		if (id == null) {
+			id = random10();
+			while (ids.has(id)) {
+				id = random10();
+			}
+			ids.set(id, true);
+			map.set(revoked, id);
+		}
+		return id;
+	};
+	const redress = (rows: Array<RowData>) => {
+		const givenRowMap = toRowMap(rows ?? []);
+		for (const existsRow of map.keys()) {
+			const revoked = ERO.revoke(existsRow);
+			if (!givenRowMap.has(revoked)) {
+				const id = map.get(revoked);
+				map.delete(revoked);
+				if (id != null) {
+					ids.delete(id);
+				}
+			}
+		}
+	};
+	return {get, redress};
+};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any,@typescript-eslint/no-unnecessary-type-constraint
 const toRowMap = <V extends any>(
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	rows: Array<any>,
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any,@typescript-eslint/no-unused-vars
-	value: ((row: any) => V) = ((_) => true as V)
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Map<any, V> => {
+	rows: Array<RowData>,
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	value: ((row: RowData) => V) = ((_) => true as V)
+): Map<RowData, V> => {
 	return rows.reduce((map, row) => {
 		map.set(ERO.revoke(row), value(row));
 		return map;
 	}, new Map());
 };
+
+class HxTableBodyInterimRef {
+	/** all rows */
+		// @ts-expect-error ignore check
+	private allRows: Array<RowData> = [];
+	/** all rows map, synchronized with {@link allRows} in anytime */
+	private allRowMap: Map<RevokedRowData, RowData> = new Map();
+	/** rows last rendered */
+	private lastRenderedRows: Array<RowData> = [];
+	/** row index offset last rendered */
+	private lastRenderedRowIndexOffset: number = 0;
+	/** there is interim add/remove rows or not */
+	private inflight: boolean = false;
+	/** interim add rows. and {@link removedRows} changes will synchronize with this */
+	private addedRows: Array<RowData> = [];
+	/** interim remove rows */
+	private removedRows: Array<RowData> = [];
+	/**
+	 * to render rows map, synchronized with {@link lastRenderedRows}, @{@link addedRows} in anytime.
+	 * note the {@link removedRows} may or may not be included,
+	 * which means the actual render rows should be [this - removed rows].
+	 */
+	private toRenderRowMap: Map<RevokedRowData, true> = new Map();
+	/** remove rows queue */
+	private removeRowsQueue: Array<RowData> = [];
+	/** remove rows queue map, synchronized with {@link removeRowsQueue} in anytime */
+	private removeRowQueueMap: Map<RevokedRowData, true> = new Map();
+	/** categorized rows */
+	private categorizedRows: Map<string, [Array<RowData>, Map<RevokedRowData, true>]> = new Map();
+
+	static create() {
+		return new HxTableBodyInterimRef();
+	}
+
+	/**
+	 * merge given {@link inRows} into {@link source}, deduplication, return new array
+	 */
+	private mergeRows(source: Array<RowData>, inRows: Array<RowData>): Array<RowData> {
+		if (inRows == null || inRows.length === 0) {
+			return source;
+		}
+		const map: Map<RevokedRowData, true> = new Map();
+		const merged: Array<RowData> = [];
+		source.forEach(row => {
+			const revoked = ERO.revoke(row);
+			if (!map.has(revoked)) {
+				map.set(revoked, true);
+				merged.push(row);
+			}
+		});
+		inRows.forEach(row => {
+			const revoked = ERO.revoke(row);
+			if (!map.has(revoked)) {
+				map.set(revoked, true);
+				merged.push(row);
+			}
+		});
+		return merged;
+	}
+
+	/**
+	 * pick out given {@link outRows} from {@link source}, return new array
+	 */
+	private pickOutRows(source: Array<RowData>, outRows: Array<RowData>): Array<RowData> {
+		if (outRows == null || outRows.length === 0) {
+			return source;
+		}
+		const map = toRowMap(outRows);
+		const outed: Array<RowData> = [];
+		source.forEach(row => {
+			const revoked = ERO.revoke(row);
+			if (!map.has(revoked)) {
+				map.set(revoked, true);
+				outed.push(row);
+			}
+		});
+		return outed;
+	}
+
+	setAllRows(rows: Array<RowData>) {
+		this.allRows = rows;
+		this.allRowMap = toRowMap(rows, row => row);
+	}
+
+	private buildToRenderRowMap() {
+		const map = new Map<RevokedRowData, true>();
+		this.lastRenderedRows.forEach(row => map.set(ERO.revoke(row), true));
+		this.addedRows.forEach(row => map.set(ERO.revoke(row), true));
+		this.toRenderRowMap = map;
+	}
+
+	setLastRendered(rows: Array<RowData>, rowIndexOffset: number) {
+		this.lastRenderedRows = rows;
+		this.buildToRenderRowMap();
+		this.lastRenderedRowIndexOffset = rowIndexOffset;
+	}
+
+	isInflight(): boolean {
+		return this.inflight;
+	}
+
+	/**
+	 * add new rows, inflight status change to true
+	 */
+	addRows(rows: Array<RowData>) {
+		if (rows == null || rows.length === 0) {
+			return;
+		}
+
+		this.addedRows = this.mergeRows(this.addedRows, rows);
+		this.buildToRenderRowMap();
+		this.inflight = true;
+	}
+
+	/**
+	 * remove existing rows (could be {@link #addedRows}), inflight status change to true
+	 */
+	removeRows(rows: Array<RowData>) {
+		if (rows == null || rows.length === 0) {
+			return;
+		}
+
+		// maybe the added rows are removed
+		this.addedRows = this.pickOutRows(this.addedRows, rows);
+		this.buildToRenderRowMap();
+		// add to removed rows anyway
+		this.removedRows = this.mergeRows(this.removedRows, rows);
+		this.inflight = true;
+	}
+
+	/**
+	 * force landing, clear the inflight status and added/removed rows
+	 * table body will be repainted in standard mode
+	 */
+	clearInflightAddedAndRemoved() {
+		this.inflight = false;
+		this.addedRows = [];
+		this.buildToRenderRowMap();
+		this.removedRows = [];
+	}
+
+	getRowsOfRemoveQueue(acrossPagesRemoveQueue: boolean): Array<RevokedRowData> {
+		const existsRowMap = acrossPagesRemoveQueue ? this.allRowMap : this.toRenderRowMap;
+		this.removeRowsQueue = this.removeRowsQueue.filter(row => existsRowMap.has(ERO.revoke(row)));
+		this.removeRowQueueMap = toRowMap(this.removeRowsQueue);
+		return this.removeRowsQueue;
+	}
+
+	isRowInRemoveQueue(row: RowData, acrossPagesRemoveQueue: boolean): boolean {
+		const existsRowMap = acrossPagesRemoveQueue ? this.allRowMap : this.toRenderRowMap;
+		const revoked = ERO.revoke(row);
+		return existsRowMap.has(revoked) && this.removeRowQueueMap.has(revoked);
+	}
+
+	addIntoRemoveQueue(rows: Array<RowData>) {
+		this.removeRowsQueue = this.mergeRows(this.removeRowsQueue, rows);
+		this.removeRowQueueMap = toRowMap(this.removeRowsQueue);
+	}
+
+	removeFromRemoveQueue(rows: Array<RowData>) {
+		this.removeRowsQueue = this.pickOutRows(this.removeRowsQueue, rows);
+		this.removeRowQueueMap = toRowMap(this.removeRowsQueue);
+	}
+
+	/**
+	 * get rows by given category
+	 */
+	getRowsOfCategory(name: string): Array<RowData> {
+		return this.categorizedRows.get(name)?.[0] ?? [];
+	}
+
+	/**
+	 * check given row is in given category or not
+	 */
+	isRowInCategory(row: RowData, name: string): boolean {
+		return this.categorizedRows.get(name)?.[1]?.has(ERO.revoke(row)) ?? false;
+	}
+
+	/**
+	 * add the given rows into given category
+	 */
+	addIntoCategory(name: string, rows: Array<RowData>) {
+		if (rows == null || rows.length === 0) {
+			return;
+		}
+
+		const existsRows = this.categorizedRows.get(name);
+		if (existsRows == null) {
+			this.categorizedRows.set(name, [rows, toRowMap(rows)]);
+		} else {
+			const newRows = this.mergeRows(existsRows[0], rows);
+			this.categorizedRows.set(name, [newRows, toRowMap(newRows)]);
+		}
+	}
+
+	/**
+	 * remove the given rows from given category
+	 */
+	removeFromCategory(name: string, rows: Array<RowData>) {
+		if (rows == null || rows.length === 0) {
+			return;
+		}
+
+		const existsRows = this.categorizedRows.get(name);
+		if (existsRows != null) {
+			const outedRows = this.pickOutRows(existsRows[0], rows);
+			if (outedRows.length === 0) {
+				this.categorizedRows.delete(name);
+			} else {
+				this.categorizedRows.set(name, [outedRows, toRowMap(outedRows)]);
+			}
+		}
+	}
+
+	/**
+	 * clear categorized rows by given name.
+	 * or clear all when name not given.
+	 */
+	clearCategory(name?: string) {
+		if (name == null) {
+			this.categorizedRows.clear();
+		} else {
+			this.categorizedRows.delete(name);
+		}
+	}
+
+	/**
+	 * compute the rows to render for now
+	 * is [last rendered] - [removed] + [added]
+	 */
+	computeToRenderRows(): Array<RowData> {
+		const removeRowMap = toRowMap(this.removedRows);
+		return [
+			...this.lastRenderedRows.filter(row => !removeRowMap.has(ERO.revoke(row))),
+			...this.addedRows.map(row => {
+				const revoked = ERO.revoke(row);
+				if (!removeRowMap.has(revoked)) {
+					return this.allRowMap.get(revoked);
+				} else {
+					return null;
+				}
+			}).filter(x => x != null)
+		];
+	};
+
+	/**
+	 * get last rendered row index offset
+	 */
+	getLastRenderedRowIndexOffset(): number {
+		return this.lastRenderedRowIndexOffset;
+	}
+}
 
 export const HxTableBody =
 	<T extends object, PT extends object = T>(props: HxTableBodyProps<T, PT>) => {
@@ -93,21 +381,16 @@ export const HxTableBody =
 		const context = useHxContext();
 		const tableContext = useHxTable();
 		const tableBodyContext = useHxTableBody();
+		const rowDataIdRef = useFuncResultRef(createRowDataIdRef);
 		const bodyStartRef = useRef<HTMLDivElement>(null);
-		const interimRef = useRef<HxTableBodyInterimRef>({
-			lastRenderedRows: [], lastRenderedRowIndexOffset: 0,
-			inflight: false, addedRows: [], removedRows: [],
-			selectedToRemoveRows: []
-		});
+		const interimRef = useFuncResultRef(HxTableBodyInterimRef.create);
 		const [state, setState] = useState<HxTableBodyState>({
 			initialized: false, headerColumnCount: 0, headerRowCount: 0
 		});
 		useEffect(() => {
 			const onLayoutInitialized = (layout: HxTableLayout) => {
 				// no matter where triggers, clear the interim rows, recover to standard mode
-				interimRef.current.inflight = false;
-				interimRef.current.addedRows = [];
-				interimRef.current.removedRows = [];
+				interimRef.current.clearInflightAddedAndRemoved();
 				setState(state => {
 					return {
 						...state,
@@ -119,9 +402,7 @@ export const HxTableBody =
 			};
 			const onDataChanged = (restoreScroll?: boolean) => {
 				// no matter where triggers, clear the interim rows, recover to standard mode
-				interimRef.current.inflight = false;
-				interimRef.current.addedRows = [];
-				interimRef.current.removedRows = [];
+				interimRef.current.clearInflightAddedAndRemoved();
 				context.forceUpdate();
 				if (restoreScroll) {
 					// only page changes ask to restore the scroll position; filter / sort / fuzzy
@@ -149,60 +430,53 @@ export const HxTableBody =
 			};
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const onAddRows = (rows: Array<any>) => {
-				interimRef.current.addedRows = [...new Set([...interimRef.current.addedRows, ...rows])];
-				interimRef.current.inflight = true;
+				interimRef.current.setAllRows(getAllData($model, $field, renderAsForm));
+				interimRef.current.addRows(rows);
 				context.forceUpdate();
 			};
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const onRemoveRows = (rows: Array<any>) => {
-				const toRemoveRowMap = toRowMap<true>(rows);
-				// maybe the added rows are removed
-				interimRef.current.addedRows = interimRef.current.addedRows.filter(row => !toRemoveRowMap.has(ERO.revoke(row)));
-				// add to removed rows anyway
-				interimRef.current.removedRows = [...new Set([...interimRef.current.removedRows, ...rows])];
-				interimRef.current.inflight = true;
+				interimRef.current.setAllRows(getAllData($model, $field, renderAsForm));
+				interimRef.current.removeRows(rows);
 				context.forceUpdate();
 			};
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const onSelectToRemove = (rows: Array<any>, selected: boolean) => {
 				if (selected) {
-					interimRef.current.selectedToRemoveRows = [...new Set([...interimRef.current.selectedToRemoveRows, ...rows])];
+					interimRef.current.addIntoRemoveQueue(rows);
 				} else {
-					const toRemoveRowMap = toRowMap<true>(rows);
-					interimRef.current.selectedToRemoveRows = interimRef.current.selectedToRemoveRows.filter(row => {
-						return !toRemoveRowMap.has(ERO.revoke(row));
-					});
+					interimRef.current.removeFromRemoveQueue(rows);
 				}
-			};
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			const computeRenderedRows = (): Array<any> => {
-				const removedRowMap = toRowMap<true>(interimRef.current.removedRows);
-				return [
-					...interimRef.current.lastRenderedRows.filter(row => !removedRowMap.has(ERO.revoke(row))),
-					...interimRef.current.addedRows
-				];
 			};
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const onAskSelectedRemoveRows = (callback: (rows: Array<any>) => void) => {
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
-				let renderedRowMap: Map<any, true>;
-				if (acrossPagesRemoveQueue) {
-					let data = ERO.getValue($model, $field);
-					if (renderAsForm && data != null && !Array.isArray(data)) {
-						data = [data];
-					}
-					renderedRowMap = toRowMap<true>(data ?? []);
+				callback(interimRef.current.getRowsOfRemoveQueue(acrossPagesRemoveQueue));
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onAskIfRowIsSelectedToRemove = (row: any, callback: (selected: boolean) => void) => {
+				callback(interimRef.current.isRowInRemoveQueue(row, acrossPagesRemoveQueue));
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onSelectToCategory = (rows: Array<any>, name: string, selected: boolean) => {
+				if (selected) {
+					interimRef.current.addIntoCategory(name, rows);
 				} else {
-					renderedRowMap = toRowMap<true>(computeRenderedRows());
+					interimRef.current.removeFromCategory(name, rows);
 				}
-				interimRef.current.selectedToRemoveRows = interimRef.current.selectedToRemoveRows.filter(row => {
-					return renderedRowMap.has(ERO.revoke(row));
-				});
-				callback(interimRef.current.selectedToRemoveRows);
+			};
+			const onClearRowsOfCategory = (name?: string) => {
+				interimRef.current.clearCategory(name);
+			};
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const onAskSelectedRowsOfCategory = (name: string, callback: (rows: Array<any>) => void) => {
+				callback(interimRef.current.getRowsOfCategory(name));
+			};
+			const onAskIfRowIsSelectedToCategory = (row: RowData, name: string, callback: (selected: boolean) => void) => {
+				callback(interimRef.current.isRowInCategory(row, name));
 			};
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const onAskRenderedRows = (callback: (rows: Array<any>) => void) => {
-				callback(computeRenderedRows());
+				callback(interimRef.current.computeToRenderRows());
 			};
 
 			tableContext.onLayoutInitialized(onLayoutInitialized);
@@ -210,7 +484,12 @@ export const HxTableBody =
 			tableContext.onAddRows(onAddRows);
 			tableContext.onRemoveRows(onRemoveRows);
 			tableContext.onSelectToRemove(onSelectToRemove);
-			tableContext.onAskSelectedRemoveRows(onAskSelectedRemoveRows);
+			tableContext.onAskSelectedToRemoveRows(onAskSelectedRemoveRows);
+			tableContext.onAskIfRowIsSelectedToRemove(onAskIfRowIsSelectedToRemove);
+			tableContext.onSelectToCategory(onSelectToCategory);
+			tableContext.onClearRowsOfCategory(onClearRowsOfCategory);
+			tableContext.onAskSelectedRowsOfCategory(onAskSelectedRowsOfCategory);
+			tableContext.onAskIfRowIsSelectedToCategory(onAskIfRowIsSelectedToCategory);
 			tableContext.onAskRenderedRows(onAskRenderedRows);
 
 			return () => {
@@ -219,10 +498,15 @@ export const HxTableBody =
 				tableContext.offAddRows(onAddRows);
 				tableContext.offRemoveRows(onRemoveRows);
 				tableContext.offSelectToRemove(onSelectToRemove);
-				tableContext.offAskSelectedRemoveRows(onAskSelectedRemoveRows);
+				tableContext.offAskSelectedToRemoveRows(onAskSelectedRemoveRows);
+				tableContext.offAskIfRowIsSelectedToRemove(onAskIfRowIsSelectedToRemove);
+				tableContext.offSelectToCategory(onSelectToCategory);
+				tableContext.offClearRowsOfCategory(onClearRowsOfCategory);
+				tableContext.offAskSelectedRowsOfCategory(onAskSelectedRowsOfCategory);
+				tableContext.offAskIfRowIsSelectedToCategory(onAskIfRowIsSelectedToCategory);
 				tableContext.offAskRenderedRows(onAskRenderedRows);
 			};
-		}, [$model, $field, renderAsForm, pagination, acrossPagesRemoveQueue, tableContext, context]);
+		}, [$model, $field, renderAsForm, pagination, acrossPagesRemoveQueue, interimRef, tableContext, context]);
 		useEffect(() => {
 			if (!state.initialized) {
 				return;
@@ -248,46 +532,15 @@ export const HxTableBody =
 			rowIndexOffset: 0
 		};
 
-		if (interimRef.current.inflight) {
-			rendering.rows = interimRef.current.lastRenderedRows;
-			rendering.rowIndexOffset = interimRef.current.lastRenderedRowIndexOffset;
+		const allRows: Array<RowData> = getAllData($model, $field, renderAsForm);
+		interimRef.current.setAllRows(allRows);
 
-			// remove the removed rows first
-			if (interimRef.current.removedRows.length !== 0) {
-				const removedRowMap = toRowMap(interimRef.current.removedRows);
-				rendering.rows = rendering.rows.filter(row => !removedRowMap.has(ERO.revoke(row)));
-			}
-			// append the added rows
-			if (interimRef.current.addedRows.length !== 0) {
-				const modelValue = ERO.getValue($model, $field);
-				// render added rows in same page (or simply no pagination), means renderAsForm is not the case
-				// but no check for this, since basically no fallback can be applied.
-				// so treated the model value as an array anyway
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
-				const rowIndexMap: Map<any, any> = Array.isArray(modelValue)
-					? toRowMap(modelValue, row => row)
-					: new Map();
-				rendering.rows = [
-					...rendering.rows,
-					// use the reactive object, and remove the null (the added row must be added into model already)
-					...interimRef.current.addedRows.map(row => rowIndexMap.get(ERO.revoke(row))).filter(x => x != null)
-				];
-			}
+		if (interimRef.current.isInflight()) {
+			rendering.rows = interimRef.current.computeToRenderRows();
+			rendering.rowIndexOffset = interimRef.current.getLastRenderedRowIndexOffset();
 			rendering.hasData = rendering.rows.length !== 0;
 		} else {
-			const data = ERO.getValue($model, $field);
-			if (renderAsForm) {
-				if (data != null && !Array.isArray(data)) {
-					// convert data to an array when render as form.
-					// in this case, never use pagination, unpredicated error occurred, no test covered.
-					rendering.rows = [data];
-				} else {
-					// otherwise, treated as standard
-					rendering.rows = data ?? [];
-				}
-			} else {
-				rendering.rows = data ?? [];
-			}
+			rendering.rows = allRows;
 			rendering.hasData = rendering.rows.length !== 0;
 
 			if (renderPrepare != null) {
@@ -354,8 +607,7 @@ export const HxTableBody =
 				rendering.rowIndexOffset = startIndex;
 			}
 
-			interimRef.current.lastRenderedRows = [...rendering.rows];
-			interimRef.current.lastRenderedRowIndexOffset = rendering.rowIndexOffset;
+			interimRef.current.setLastRendered(rendering.rows, rendering.rowIndexOffset);
 		}
 
 		const onMouseEnter = (ev: MouseEvent<HTMLDivElement>) => {
@@ -462,6 +714,8 @@ export const HxTableBody =
 			}
 		};
 
+		rowDataIdRef.current.redress(rendering.rows);
+
 		if (!rendering.hasData) {
 			// clear the nested cells expanding state
 			tableBodyContext.clearNestedRowExpansionState();
@@ -534,7 +788,7 @@ export const HxTableBody =
 
 					return <HxTableBodyRowProvider data={rowData} hasNestedCell={hasNestedCell}
 					                               arrayRowIndex={arrayRowIndex} bodyStartRef={bodyStartRef}
-					                               key={arrayRowIndex}>
+					                               key={`${arrayRowIndex}-${rowDataIdRef.current.get(rowData)}`}>
 						<HxTableBodyRow data={rowData} cells={cellsForRow}
 						                arrayRowIndex={arrayRowIndex} rowIndexOffset={rendering.rowIndexOffset}
 						                evenRow={evenRow} lastRow={lastRow}
